@@ -1,0 +1,1012 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <title>混合ステージ3D試作（タンブラー混合）</title>
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+      * { box-sizing: border-box; }
+      :root{
+        --bg:#0b1220; --panel:#131e33; --panel2:#0f1830; --line:#26354f;
+        --ink:#e8eef7; --sub:#9db1c9; --faint:#6d82a0;
+        --accent:#f0a63c; --blue:#7fb2e0; --wet:#2f6fd0;
+        --good:#4cc38a; --warn:#f5c542; --bad:#f26d6d;
+      }
+      html,body{ height:100%; }
+      body{
+        margin:0; background:var(--bg); color:var(--ink);
+        font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif;
+        -webkit-font-smoothing:antialiased;
+      }
+      header{
+        padding:14px 20px 10px; display:flex; flex-wrap:wrap; gap:8px 16px; align-items:baseline;
+        border-bottom:1px solid var(--line);
+      }
+      header h1{ font-size:20px; margin:0; letter-spacing:.02em; }
+      header .tag{
+        background:var(--accent); color:#22160a; font-weight:700; font-size:12px;
+        padding:3px 10px; border-radius:999px;
+      }
+      header p{ margin:0; color:var(--sub); font-size:13px; flex-basis:100%; line-height:1.7; }
+      header p b{ color:var(--ink); }
+      .layout{
+        display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:0;
+        height:calc(100dvh - 118px); min-height:480px;
+      }
+      .stage{ position:relative; min-width:0; background:radial-gradient(120% 90% at 50% 20%, #16263f 0%, #0b1220 70%); }
+      #view{ position:absolute; inset:0; }
+      #view canvas{ display:block; }
+      .state-badge{
+        position:absolute; left:16px; top:14px; z-index:5;
+        background:rgba(10,17,30,.82); border:1px solid var(--line); border-radius:10px;
+        padding:10px 14px; max-width:min(430px, calc(100% - 32px));
+      }
+      .state-badge .cap{ font-size:11px; color:var(--faint); letter-spacing:.08em; }
+      .state-badge .state{ font-size:22px; font-weight:700; margin-top:2px; }
+      .state-badge .hint{ font-size:12px; color:var(--sub); margin-top:3px; line-height:1.6; }
+      .state-badge.warn{ border-color:var(--warn); }
+      .state-badge.bad{ border-color:var(--bad); }
+      .state-badge.bad .state{ color:var(--bad); }
+      .state-badge.warn .state{ color:var(--warn); }
+      .state-badge.good .state{ color:var(--good); }
+      .legend{
+        position:absolute; left:16px; bottom:14px; z-index:5; display:flex; flex-wrap:wrap; gap:6px 14px;
+        background:rgba(10,17,30,.75); border:1px solid var(--line); border-radius:8px; padding:8px 12px;
+        font-size:12px; color:var(--sub);
+      }
+      .legend span{ display:inline-flex; align-items:center; gap:6px; }
+      .dot{ width:12px; height:12px; border-radius:50%; display:inline-block; }
+      .dot.base{ background:#d9c98a; } .dot.post{ background:#e08a3c; } .dot.uni{ background:#cbb98d; border:1px solid #8a7a52; }
+      .panel{
+        border-left:1px solid var(--line); background:var(--panel2);
+        overflow-y:auto; padding:14px 16px 20px;
+      }
+      .panel h2{
+        font-size:12px; letter-spacing:.14em; color:var(--faint); margin:16px 0 10px;
+        display:flex; align-items:center; gap:8px;
+      }
+      .panel h2:first-child{ margin-top:2px; }
+      .panel h2::after{ content:""; flex:1; height:1px; background:var(--line); }
+      .modes{ display:flex; gap:8px; margin-bottom:10px; }
+      .modes button{
+        flex:1; background:#1b2a44; color:var(--ink); border:1px solid var(--line); border-radius:8px;
+        padding:9px 10px; font-size:13px; font-weight:700; cursor:pointer; min-height:38px;
+      }
+      .modes button.active{ border-color:var(--accent); color:var(--accent); }
+      .ctl{ background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px 14px 10px; margin-bottom:10px; }
+      .ctl .row{ display:flex; justify-content:space-between; align-items:baseline; }
+      .ctl label{ font-size:14px; font-weight:700; }
+      .ctl .val{ font-size:20px; font-weight:700; color:var(--accent); font-variant-numeric:tabular-nums; }
+      .ctl .val small{ font-size:12px; color:var(--sub); font-weight:400; }
+      .ctl input[type=range]{ width:100%; margin:8px 0 4px; accent-color:var(--accent); height:32px; }
+      .ctl .desc{ font-size:12px; color:var(--sub); line-height:1.6; }
+      .presets{ display:flex; flex-wrap:wrap; gap:8px; }
+      .presets button, .reset-btn{
+        background:#1b2a44; color:var(--ink); border:1px solid var(--line); border-radius:8px;
+        padding:8px 12px; font-size:13px; cursor:pointer; min-height:36px;
+      }
+      .presets button:hover, .reset-btn:hover{ border-color:var(--accent); }
+      .reset-btn{ width:100%; margin-top:8px; }
+      .outs{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+      .out{ background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
+      .out .cap{ font-size:11px; color:var(--faint); }
+      .out .num{ font-size:24px; font-weight:700; font-variant-numeric:tabular-nums; margin-top:2px; }
+      .out .num small{ font-size:12px; color:var(--sub); font-weight:400; }
+      .out .txt{ font-size:19px; font-weight:700; margin-top:4px; }
+      .bar{ height:6px; background:#0a1120; border-radius:3px; margin-top:8px; overflow:hidden; }
+      .bar i{ display:block; height:100%; border-radius:3px; transition:width .25s; }
+      #chart{ width:100%; height:86px; background:var(--panel); border:1px solid var(--line); border-radius:10px; }
+      .chart-cap{ font-size:11px; color:var(--faint); margin-top:6px; line-height:1.6; }
+      .chart-cap .m{ color:#5ea0e8; }
+      .note{ font-size:12px; color:var(--sub); line-height:1.7; margin-top:12px; }
+      #nogl{
+        display:none; position:absolute; inset:0; z-index:9; place-items:center; text-align:center;
+        color:var(--sub); font-size:14px; line-height:1.8; padding:24px;
+      }
+      @media (max-width: 900px){
+        .layout{ grid-template-columns:1fr; height:auto; }
+        .stage{ height:62dvh; min-height:380px; }
+        .panel{ border-left:none; border-top:1px solid var(--line); overflow:visible; }
+        header h1{ font-size:17px; }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>混合ステージ3D試作</h1>
+      <span class="tag">タンブラー混合</span>
+      <p>錠剤づくりゲームへ three.js を導入する試作・第4弾です。同じタンブラー混合機の2フェーズ（後末混合 → 滑沢剤混合）を再現しました。主役は<b>色の溶け合い</b>です：橙色の後末の斑（まだら）が、粉床の表面を流れ落ちる粉に運ばれて、少しずつ細かく・薄くなり、均一色へ近づいていきます。回転数で粉の動き方（レジーム）が変わり、滑沢剤フェーズでは混ぜすぎるとツヤ（被膜）が進みます。<b>PCでの閲覧がおすすめです。</b>スライダーを動かすと、その場で絵が変わります。</p>
+    </header>
+
+    <div class="layout">
+      <section class="stage">
+        <div id="view"></div>
+        <div class="state-badge" id="badge">
+          <div class="cap">いま起きていること</div>
+          <div class="state" id="stateText">ローリング中</div>
+          <div class="hint" id="stateHint"></div>
+        </div>
+        <div class="legend">
+          <span><i class="dot base"></i>粉床（薄茶）</span>
+          <span><i class="dot post"></i>後末の斑（橙：崩壊剤など）</span>
+          <span><i class="dot uni"></i>均一に混ざった色</span>
+        </div>
+        <div id="nogl"><div>この環境では WebGL（3D表示）が使えませんでした。<br />PCのモダンブラウザで開くと、混合の3D試作が表示されます。</div></div>
+      </section>
+
+      <aside class="panel">
+        <h2>入力 ― パラメーター</h2>
+
+        <div class="modes">
+          <button type="button" id="modeGom" class="active">後末混合</button>
+          <button type="button" id="modeLub">滑沢剤混合</button>
+        </div>
+
+        <div class="ctl" id="ctlGomTime">
+          <div class="row"><label for="gomMin">後末混合時間</label><span class="val"><span id="gomMinVal">10</span> <small>分</small></span></div>
+          <input type="range" id="gomMin" min="0" max="20" step="0.5" value="10" />
+          <div class="desc">効きは「時間 × レジーム係数」。ローリング帯では時間がそのまま効きますが、長すぎ（14分超）は偏析で少しずつ逆効果になります（ゲームと同じ計算）。</div>
+        </div>
+
+        <div class="ctl" id="ctlLubTime" style="display:none">
+          <div class="row"><label for="lubMin">滑沢剤混合時間</label><span class="val"><span id="lubMinVal">2</span> <small>分</small></span></div>
+          <input type="range" id="lubMin" min="0" max="12" step="0.5" value="2" />
+          <div class="desc">滑沢剤は「うっすらツヤが出れば十分」。5分を超えると被膜が厚くなりすぎ（過混合）、硬度と溶出を落とす側に倒れます。</div>
+        </div>
+
+        <div class="ctl">
+          <div class="row"><label for="rpm">混合機 回転数</label><span class="val"><span id="rpmVal">20</span> <small>rpm</small></span></div>
+          <input type="range" id="rpm" min="5" max="40" step="1" value="20" />
+          <div class="desc">粉の動き方（レジーム）が切り替わります。10未満＝スランピング（塊でゴロゴロ）、10〜32＝ローリング（滝状に流れる）、32超＝遠心（壁に張り付いて混ざらない）。</div>
+        </div>
+
+        <div class="presets">
+          <button type="button" data-preset="standard">標準の混合</button>
+          <button type="button" data-preset="slump">ゆっくり・スランプ</button>
+          <button type="button" data-preset="centrifuge">速すぎ・遠心</button>
+          <button type="button" data-preset="lubok">滑沢剤・適正</button>
+          <button type="button" data-preset="lubover">滑沢剤・混ぜすぎ</button>
+        </div>
+        <button type="button" class="reset-btn" id="resetBtn">粉を分ける（リセット）</button>
+
+        <h2>出力 ― 状態の読み出し</h2>
+        <div class="outs">
+          <div class="out">
+            <div class="cap" id="mainCap">混合の均一さ</div>
+            <div class="num"><span id="mainVal">0</span><small> %</small></div>
+            <div class="bar"><i id="mainBar" style="background:#cbb98d;width:0%"></i></div>
+          </div>
+          <div class="out">
+            <div class="cap">レジーム（粉の動き方）</div>
+            <div class="txt" id="regimeVal">ローリング</div>
+            <div class="bar"><i id="regimeBar" style="background:#4cc38a;width:50%"></i></div>
+          </div>
+          <div class="out">
+            <div class="cap">目標の均一さ（予測）</div>
+            <div class="num"><span id="gVal">100</span><small> /100</small></div>
+            <div class="bar"><i id="gBar" style="background:#5ea0e8;width:100%"></i></div>
+          </div>
+          <div class="out">
+            <div class="cap">ツヤ（滑沢剤の被膜）</div>
+            <div class="num"><span id="sheenVal">—</span><small id="sheenUnit"></small></div>
+            <div class="bar"><i id="sheenBar" style="background:#e8eef7;width:0%"></i></div>
+          </div>
+        </div>
+
+        <h2>推移グラフ</h2>
+        <canvas id="chart" width="308" height="86"></canvas>
+        <div class="chart-cap"><span class="m">― 均一さ</span> の時間推移。流れ落ちる（カスケード）たびに少しずつ目標へ近づき、頭打ちになります。遠心では最初から進みません。</div>
+
+        <p class="note">見方のコツ: 最初は橙の後末が大きな斑で偏っています。ローリング帯（10〜32rpm）で回すと、粉床の表面を薄い層が滝状に流れ落ち、そのたびに斑が細かく・薄くなって、やがて全体が均一色になります。回転数を10未満に落とすと粉床が塊のまま持ち上がってはガラッと崩れるだけになり（スランピング）、32を超えると粉が壁一面に張り付いてドラムと一緒に回り、色は混ざりません。滑沢剤混合に切り替えると、混ぜるほど粉床にツヤが出てきます——5分を超えたら「混ぜすぎ」の合図です。</p>
+      </aside>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+        <script src="controls-spec.js"></script>
+    <script>
+    (function () {
+      'use strict';
+
+      /* ===MODEL===
+         プロセスモデル（ゲーム本体の混合計算をそのまま移植）
+         ゲーム側の定義:
+           mixRegime(rpm)      : rpm<10 スランプ / 10〜32 ロール / >32 遠心
+           mixRegimeFactor(rpm): <10 → 0.35 / >32 → 0.04 / それ以外 1
+           gomatsuUniformity(min, rpm):
+             eff = min × 係数
+             seg = rpm>32 ? (rpm-32)*2.0 + min*1.2 : max(0, min-14)*3   （偏析ペナルティ）
+             G   = clamp(round(100 - max(0, 9-eff)*9 - seg), 0, 100)
+           滑沢剤: 時間のみ。>5分で過混合（ツヤが強すぎる＝被膜が厚い）。
+         粒子の混ざり m(0..1) は、カスケード（流れ落ち）を通過するたびに
+         目標 G/100 へ指数的に近づく。遠心ではカスケードが無いので進まない。
+         ===MODEL=== */
+      function clamp(v, a, b) { return Math.min(Math.max(v, a), b); }
+      function mixRegime(rpm) { return rpm < 10 ? 'slump' : (rpm > 32 ? 'centrifuge' : 'roll'); }
+      function mixRegimeFactor(rpm) { if (rpm < 10) return 0.35; if (rpm > 32) return 0.04; return 1; }
+      function gomatsuUniformity(min, rpm) {
+        var eff = min * mixRegimeFactor(rpm);
+        var seg = rpm > 32 ? (rpm - 32) * 2.0 + min * 1.2 : Math.max(0, min - 14) * 3;
+        var g = 100 - Math.max(0, 9 - eff) * 9 - seg;
+        return Math.round(clamp(g, 0, 100));
+      }
+      function lubSheenTarget(min) { return clamp(min / 6, 0, 1); }  // 約6分でツヤは飽和
+      function lubOver(min) { return min > 5; }                       // ゲームの警告しきい値
+      // 1粒の混ざり m の前進（ページと検証で同じ関数を使う）
+      // inCascade の間だけ、レジームごとの速さ k で target へ近づく。m>target は即座に target へ。
+      function advanceMix(m, target, regime, inCascade, dt) {
+        if (m > target) return target;
+        if (!inCascade) return m;
+        var k = regime === 'roll' ? 1.1 : (regime === 'slump' ? 0.45 : 0);
+        if (k === 0) return m;
+        return m + (target - m) * (1 - Math.exp(-k * dt));
+      }
+      // 塊の位相 u(0..1) の前進。1回転で1サイクル。スランプは脈動つき、遠心は位相固定。
+      function phaseAdvance(u, regime, visRpm, dt, pulse) {
+        if (regime === 'centrifuge') return u;
+        var du = dt * visRpm / 60;
+        if (regime === 'slump') du *= (0.12 + 2.4 * pulse);
+        return (u + du) % 1;
+      }
+      /* ===/MODEL=== */
+
+      /* ============ UI 参照 ============ */
+      var $ = function (id) { return document.getElementById(id); };
+      var gomMinEl = $('gomMin'), lubMinEl = $('lubMin'), rpmEl = $('rpm');
+      var mode = 'gomatsu'; // 'gomatsu' | 'lub'
+      function readInputs() {
+        return {
+          gomMin: parseFloat(gomMinEl.value), lubMin: parseFloat(lubMinEl.value),
+          rpm: parseInt(rpmEl.value, 10)
+        };
+      }
+      function syncLabels() {
+        $('gomMinVal').textContent = gomMinEl.value;
+        $('lubMinVal').textContent = lubMinEl.value;
+        $('rpmVal').textContent = rpmEl.value;
+      }
+
+      /* ============ three.js シーン ============ */
+      var view = $('view');
+      var renderer = null, scene = null, camera = null, controls = null;
+      var drum = null, flow = null, flowMat = null, bed = null, bedMat = null, bedSide = null, bedSideMat = null, ring = null, ringMat = null;
+      var FLOW_N = 650, WALL_R = 1.38, DRUM_R = 1.6, DRUM_L = 2.3, BED_L = DRUM_L - 0.34;
+      var COL_BASE = [217, 201, 138], COL_POST = [224, 138, 60], COL_UNI = [203, 185, 141];
+      var pts = [];
+      var drumAngle = 0, elapsed = 0, sheen = 0;
+      var bedPhase = 0, bedTilt = 0, centMix = 0, curMeanM = 0;
+      var texMeanM = -1, texSheen = -1, texMode = '';
+      var VIS = 0.6; // 見やすさのための回転の減速係数
+
+      function lerp3(c1, c2, f) {
+        return [c1[0] + (c2[0] - c1[0]) * f, c1[1] + (c2[1] - c1[1]) * f, c1[2] + (c2[2] - c1[2]) * f];
+      }
+      function ease(w) { return w * w * (3 - 2 * w); }
+      // 乱数代わりの決定的ハッシュ（粒子ごとのばらつき用）
+      function hash(i, k) { var x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); }
+
+      function seedParticles() {
+        pts = [];
+        for (var i = 0; i < FLOW_N; i++) {
+          pts.push({
+            clump: i % 5,
+            u: ((i % 5) * 0.2 + hash(i, 1) * 0.05) % 1,
+            jit: (hash(i, 2) * 2 - 1) * 0.03,
+            off: hash(i, 3) * Math.PI * 2,
+            layer: hash(i, 4) * 0.30,
+            z: (hash(i, 5) * 2 - 1) * (BED_L / 2 - 0.10),
+            scale: 0.8 + hash(i, 6) * 0.5,
+            isPost: (i % 4 === 0),
+            m: 0
+          });
+        }
+      }
+
+      function initGL() {
+        renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        view.appendChild(renderer.domElement);
+        scene = new THREE.Scene();
+        camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
+        camera.position.set(3.0, 1.5, 6.9);
+        camera.lookAt(0, -0.1, 0);
+        controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.08;
+        controls.minDistance = 3.5;
+        controls.maxDistance = 14;
+        controls.target.set(0, -0.1, 0);
+        applyControlSpec(controls, camera, renderer);
+        applyQueryParams({ time: 'gomMin', lub: 'lubMin', rpm: 'rpm' });
+        applyLiveParams({ time: 'gomMin', lub: 'lubMin', rpm: 'rpm' });
+
+        scene.add(new THREE.HemisphereLight(0xdfeaf5, 0x1a2436, 0.95));
+        var key = new THREE.DirectionalLight(0xffffff, 0.85);
+        key.position.set(4, 6, 5);
+        scene.add(key);
+        var fill = new THREE.DirectionalLight(0x9db8dd, 0.3);
+        fill.position.set(-5, -2, 4);
+        scene.add(fill);
+
+        drum = new THREE.Group();
+        scene.add(drum);
+        // 透明な胴（軸は Z 方向）
+        var shellGeo = new THREE.CylinderGeometry(DRUM_R, DRUM_R, DRUM_L, 48, 1, true);
+        shellGeo.rotateX(Math.PI / 2);
+        var shell = new THREE.Mesh(shellGeo, new THREE.MeshStandardMaterial({
+          color: 0xaebfd2, transparent: true, opacity: 0.16, roughness: 0.25, metalness: 0.1,
+          side: THREE.DoubleSide, depthWrite: false
+        }));
+        drum.add(shell);
+        // 奥の蓋
+        var backGeo = new THREE.CircleGeometry(DRUM_R, 48);
+        var back = new THREE.Mesh(backGeo, new THREE.MeshStandardMaterial({
+          color: 0x5a6c82, transparent: true, opacity: 0.35, roughness: 0.6, metalness: 0.3, side: THREE.DoubleSide
+        }));
+        back.position.z = -DRUM_L / 2;
+        drum.add(back);
+        // 前後のリム
+        [-DRUM_L / 2, DRUM_L / 2].forEach(function (z) {
+          var rim = new THREE.Mesh(
+            new THREE.TorusGeometry(DRUM_R, 0.045, 10, 56),
+            new THREE.MeshStandardMaterial({ color: 0x96a7ba, roughness: 0.35, metalness: 0.7 })
+          );
+          rim.position.z = z;
+          drum.add(rim);
+        });
+        // バッフル3本（内壁）
+        for (var b = 0; b < 3; b++) {
+          var ba = b * Math.PI * 2 / 3;
+          var baffle = new THREE.Mesh(
+            new THREE.BoxGeometry(0.30, 0.055, DRUM_L - 0.1),
+            new THREE.MeshStandardMaterial({ color: 0xc9a24e, roughness: 0.45, metalness: 0.55 })
+          );
+          baffle.position.set(Math.cos(ba) * (DRUM_R - 0.17), Math.sin(ba) * (DRUM_R - 0.17), 0);
+          baffle.rotation.z = ba + Math.PI / 2;
+          drum.add(baffle);
+        }
+
+        // 粉床（塊）＋遠心リング＋表面を流れる粉（細かい粒の薄い層）
+        seedParticles();
+        buildBedTexture();
+        buildBed();
+        buildRing();
+        buildDust();
+        flowMat = new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0.0, flatShading: true });
+        flow = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.036, 0), flowMat, FLOW_N);
+        flow.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+        scene.add(flow);
+        resize();
+      }
+
+      function resize() {
+        if (!renderer) return;
+        var w = view.clientWidth || 1, h = view.clientHeight || 1;
+        renderer.setSize(w, h);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+      }
+      window.addEventListener('resize', resize);
+
+      /* ============ 粒子の位置（ゲームの2Dパスを3Dへ） ============
+         ゲーム座標（x右・y下）で組み立て、three では y を反転して渡す。
+         u<0.5 壁に沿って上昇 / 0.5〜0.85 カスケード / 0.85〜 底で落ち着く */
+      var SHOULDER = { x: Math.cos(-38 * Math.PI / 180) * (WALL_R - 0.05), y: Math.sin(-38 * Math.PI / 180) * (WALL_R - 0.05) };
+      var TOE = { x: -(WALL_R - 0.16), y: (WALL_R - 0.24) };
+      var dummy = null, tmpColor = null;
+      function particlePos(pt, regime) {
+        if (regime === 'centrifuge') {
+          var ang = -drumAngle + pt.off; // y反転後にドラムの回転（rotation.z = drumAngle）と一致させる
+          var rr = WALL_R - 0.03 - pt.layer * 0.55;
+          return { x: Math.cos(ang) * rr, y: Math.sin(ang) * rr, cascade: false };
+        }
+        var u = ((pt.u + pt.jit) % 1 + 1) % 1;
+        if (u < 0.5) {
+          var w = u / 0.5;
+          var th = (95 - 133 * ease(w)) * Math.PI / 180;
+          var r1 = WALL_R - pt.layer;
+          return { x: Math.cos(th) * r1, y: Math.sin(th) * r1, cascade: false };
+        } else if (u < 0.85) {
+          var w2 = (u - 0.5) / 0.35;
+          return {
+            x: SHOULDER.x + (TOE.x - SHOULDER.x) * w2,
+            y: SHOULDER.y + (TOE.y - SHOULDER.y) * w2 + Math.sin(w2 * Math.PI) * 0.18 - pt.layer * 0.5,
+            cascade: true
+          };
+        }
+        var w3 = (u - 0.85) / 0.15;
+        var th3 = (122 - 27 * w3) * Math.PI / 180;
+        var r3 = WALL_R - 0.08 - pt.layer * 0.8;
+        return { x: Math.cos(th3) * r3, y: Math.sin(th3) * r3, cascade: false };
+      }
+
+      /* ============ 粉床（粉の塊）の表現 ============
+         粉は「数えられる粒」ではなく、体積のある粉床として描く。
+         断面（円弧＋自由表面の弦）を押し出したプリズムで、表面の弦は
+         安息角で傾く。色の溶け合いは断面テクスチャのマーブル模様で表し、
+         斑は混合（curMeanM）が進むほど細かく・薄くなる。
+         表面を流れる薄い層だけは細かい粒（flow）で描き、色の筋を出す。
+         遠心では粉床が壁一面のリングに遷移する。 */
+      var SURF_S = { x: Math.cos(28 * Math.PI / 180) * WALL_R, y: Math.sin(28 * Math.PI / 180) * WALL_R };
+      var SURF_T = { x: Math.cos(-133 * Math.PI / 180) * WALL_R, y: Math.sin(-133 * Math.PI / 180) * WALL_R };
+      var SURF_N = (function () {
+        var dx = SURF_S.x - SURF_T.x, dy = SURF_S.y - SURF_T.y, L = Math.sqrt(dx * dx + dy * dy);
+        var nx = -dy / L, ny = dx / L;
+        if (ny < 0) { nx = -nx; ny = -ny; }
+        return { x: nx, y: ny };
+      })();
+      var BED_PTS = []; // {x, y, surf} surf=-1:壁の円弧 / 0..1:自由表面（T→S）
+      (function buildBedPolygon() {
+        for (var k = 0; k <= 30; k++) {
+          var a = (28 - 161 * k / 30) * Math.PI / 180;
+          BED_PTS.push({ x: Math.cos(a) * WALL_R, y: Math.sin(a) * WALL_R, surf: -1 });
+        }
+        for (var k2 = 1; k2 < 10; k2++) {
+          var f = k2 / 10;
+          BED_PTS.push({ x: SURF_T.x + (SURF_S.x - SURF_T.x) * f, y: SURF_T.y + (SURF_S.y - SURF_T.y) * f, surf: f });
+        }
+      })();
+      // 粉床の外周の累積長（側面UV用: 奥行き方向へテクスチャを引き伸ばさないため）
+      var BED_CUM = [0], BED_PERIM = 0;
+      (function () {
+        var P = BED_PTS.length;
+        for (var ci = 1; ci <= P; ci++) {
+          var pa = BED_PTS[ci - 1], pb = BED_PTS[ci % P];
+          BED_PERIM += Math.sqrt((pb.x - pa.x) * (pb.x - pa.x) + (pb.y - pa.y) * (pb.y - pa.y));
+          BED_CUM.push(BED_PERIM);
+        }
+      })();
+
+      var bedCanvas = null, bedCtx = null, bedTex = null, ringTex = null, BLOBS = [];
+      var sideCanvas = null, sideCtx = null, sideTex = null, SIDE_BLOBS = [];
+      var grainTex = null, ringGrainTex = null, sideGrainTex = null, dust = null, dustMat = null;
+      function rgbStr(c) { return 'rgb(' + Math.round(c[0]) + ',' + Math.round(c[1]) + ',' + Math.round(c[2]) + ')'; }
+      function buildBedTexture() {
+        bedCanvas = document.createElement('canvas');
+        bedCanvas.width = bedCanvas.height = 512;
+        bedCtx = bedCanvas.getContext('2d');
+        for (var i = 0; i < 44; i++) {
+          BLOBS.push({ x: (hash(i, 21) * 2 - 1) * 1.18, y: 0.38 - hash(i, 22) * 1.6, r: 0.15 + hash(i, 23) * 0.40, a: 0.5 + hash(i, 24) * 0.45 });
+        }
+        bedTex = new THREE.CanvasTexture(bedCanvas);
+        ringTex = bedTex.clone();
+        ringTex.repeat.set(1 / 3, 1 / 3);
+        ringTex.offset.set(0.5, 0.5);
+        ringTex.needsUpdate = true;
+        // 粉の粒状感を出すバンプ用ノイズ（色テクスチャとは別に、細かい粒＋やや大きなむら）
+        var gc = document.createElement('canvas');
+        gc.width = gc.height = 256;
+        var gtx = gc.getContext('2d');
+        var gimg = gtx.createImageData(256, 256);
+        var seed = 1234567;
+        function rnd() { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }
+        var pix = [], blk = [];
+        for (var q = 0; q < 256 * 256; q++) pix.push(rnd());
+        for (var q2 = 0; q2 < 64 * 64; q2++) blk.push(rnd());
+        for (var yy = 0; yy < 256; yy++) {
+          for (var xx = 0; xx < 256; xx++) {
+            var idx = yy * 256 + xx;
+            var v = 128 + (pix[idx] - 0.5) * 165 + (blk[(yy >> 2) * 64 + (xx >> 2)] - 0.5) * 70;
+            if (pix[idx] > 0.985) v -= 70; // まれに濃い粒
+            v = Math.max(0, Math.min(255, v));
+            gimg.data[idx * 4] = v; gimg.data[idx * 4 + 1] = v; gimg.data[idx * 4 + 2] = v; gimg.data[idx * 4 + 3] = 255;
+          }
+        }
+        gtx.putImageData(gimg, 0, 0);
+        grainTex = new THREE.CanvasTexture(gc);
+        grainTex.wrapS = grainTex.wrapT = THREE.RepeatWrapping;
+        ringGrainTex = grainTex.clone();
+        ringGrainTex.wrapS = ringGrainTex.wrapT = THREE.RepeatWrapping;
+        ringGrainTex.repeat.set(1 / 3, 1 / 3);
+        ringGrainTex.offset.set(0.5, 0.5);
+        ringGrainTex.needsUpdate = true;
+        // 粉床の側面専用テクスチャ（外周s×奥行きz の座標で描く）。
+        // 断面の平面UVを側面にも使うと、テクスチャが奥行き方向へ引き伸ばされて
+        // 手前から奥へ走る縞（線）になるため、側面は専用キャンバスにする
+        sideCanvas = document.createElement('canvas');
+        sideCanvas.width = 1024; sideCanvas.height = 256;
+        sideCtx = sideCanvas.getContext('2d');
+        var chordS0 = BED_CUM[30], chordLen = BED_PERIM - chordS0;
+        for (var si = 0; si < 40; si++) {
+          SIDE_BLOBS.push({
+            s: hash(si, 51) < 0.6 ? chordS0 + hash(si, 52) * chordLen : hash(si, 52) * BED_PERIM,
+            z: hash(si, 53),
+            r: 0.15 + hash(si, 54) * 0.40,
+            a: 0.5 + hash(si, 55) * 0.45
+          });
+        }
+        sideTex = new THREE.CanvasTexture(sideCanvas);
+        sideGrainTex = grainTex.clone();
+        sideGrainTex.wrapS = sideGrainTex.wrapT = THREE.RepeatWrapping;
+        sideGrainTex.repeat.set(BED_PERIM / 3, BED_L / 3);
+        sideGrainTex.needsUpdate = true;
+        drawBedTexture();
+      }
+      function drawBedTexture() {
+        if (!bedCtx) return;
+        var m = curMeanM, ctx = bedCtx, S = 512;
+        var fill = mode === 'lub' ? lerp3(COL_UNI, [255, 255, 255], sheen * 0.15) : lerp3(COL_BASE, COL_UNI, m * 0.8);
+        ctx.fillStyle = rgbStr(fill);
+        ctx.fillRect(0, 0, S, S);
+        if (mode !== 'lub') {
+          var pc = lerp3(COL_POST, COL_UNI, m);
+          var shrink = 1 - 0.55 * m, fade = Math.pow(1 - m, 1.3);
+          var colPre = 'rgba(' + Math.round(pc[0]) + ',' + Math.round(pc[1]) + ',' + Math.round(pc[2]) + ',';
+          for (var i = 0; i < BLOBS.length; i++) {
+            var b = BLOBS[i];
+            var cx = (b.x + 1.5) / 3 * S, cy = (1 - (b.y + 1.5) / 3) * S, cr = b.r * shrink / 3 * S;
+            if (cr < 1.5) continue;
+            var g = ctx.createRadialGradient(cx, cy, cr * 0.25, cx, cy, cr);
+            g.addColorStop(0, colPre + (b.a * 0.95 * fade).toFixed(3) + ')');
+            g.addColorStop(1, colPre + '0)');
+            ctx.fillStyle = g;
+            ctx.beginPath(); ctx.arc(cx, cy, cr, 0, 6.284); ctx.fill();
+          }
+        }
+        // 粉っぽい質感: 柔らかい明暗のむら＋細かい粒状の斑
+        for (var p2 = 0; p2 < 26; p2++) {
+          var mx = hash(p2, 43) * S, my = hash(p2, 44) * S, mr = 30 + hash(p2, 45) * 90;
+          var mg = ctx.createRadialGradient(mx, my, 0, mx, my, mr);
+          var mc = p2 % 2 ? 'rgba(70,55,30,' : 'rgba(255,248,230,';
+          mg.addColorStop(0, mc + '0.055)');
+          mg.addColorStop(1, mc + '0)');
+          ctx.fillStyle = mg;
+          ctx.beginPath(); ctx.arc(mx, my, mr, 0, 6.284); ctx.fill();
+        }
+        for (var j = 0; j < 2400; j++) {
+          var sz = hash(j, 34) < 0.8 ? 1.5 : 2.6;
+          ctx.fillStyle = (j % 2 ? 'rgba(60,45,25,' : 'rgba(255,250,235,') + (0.04 + hash(j, 33) * 0.07).toFixed(3) + ')';
+          ctx.fillRect(hash(j, 31) * S, hash(j, 32) * S, sz, sz);
+        }
+        // 側面（外周s×奥行きz）: 色の溶け合いを同じ減衰で、s方向の斑として描く
+        if (sideCtx) {
+          var sc = sideCtx, SW = 1024, SH = 256, ox, gx2;
+          sc.fillStyle = rgbStr(fill);
+          sc.fillRect(0, 0, SW, SH);
+          if (mode !== 'lub') {
+            var spc = lerp3(COL_POST, COL_UNI, m);
+            var sPre = 'rgba(' + Math.round(spc[0]) + ',' + Math.round(spc[1]) + ',' + Math.round(spc[2]) + ',';
+            for (var bi = 0; bi < SIDE_BLOBS.length; bi++) {
+              var sb = SIDE_BLOBS[bi];
+              var bcx = sb.s / BED_PERIM * SW, bcy = sb.z * SH, bcr = sb.r * shrink / BED_PERIM * SW;
+              if (bcr < 1.5) continue;
+              for (ox = -1; ox <= 1; ox++) {
+                gx2 = sc.createRadialGradient(bcx + ox * SW, bcy, bcr * 0.25, bcx + ox * SW, bcy, bcr);
+                gx2.addColorStop(0, sPre + (sb.a * 0.95 * fade).toFixed(3) + ')');
+                gx2.addColorStop(1, sPre + '0)');
+                sc.fillStyle = gx2;
+                sc.beginPath(); sc.arc(bcx + ox * SW, bcy, bcr, 0, 6.284); sc.fill();
+              }
+            }
+          }
+          for (var p3 = 0; p3 < 26; p3++) {
+            var nx = hash(p3, 83) * SW, ny = hash(p3, 84) * SH, nr = 30 + hash(p3, 85) * 90;
+            for (ox = -1; ox <= 1; ox++) {
+              var ng = sc.createRadialGradient(nx + ox * SW, ny, 0, nx + ox * SW, ny, nr);
+              var nc = p3 % 2 ? 'rgba(70,55,30,' : 'rgba(255,248,230,';
+              ng.addColorStop(0, nc + '0.055)');
+              ng.addColorStop(1, nc + '0)');
+              sc.fillStyle = ng;
+              sc.beginPath(); sc.arc(nx + ox * SW, ny, nr, 0, 6.284); sc.fill();
+            }
+          }
+          for (var j2 = 0; j2 < 2400; j2++) {
+            var sz2 = hash(j2, 74) < 0.8 ? 1.5 : 2.6;
+            var fx = hash(j2, 71) * SW, fy = hash(j2, 72) * SH;
+            sc.fillStyle = (j2 % 2 ? 'rgba(60,45,25,' : 'rgba(255,250,235,') + (0.04 + hash(j2, 73) * 0.07).toFixed(3) + ')';
+            sc.fillRect(fx, fy, sz2, sz2);
+            if (fx < 4) sc.fillRect(fx + SW, fy, sz2, sz2);
+            if (fx > SW - 4) sc.fillRect(fx - SW, fy, sz2, sz2);
+          }
+          sideTex.needsUpdate = true;
+        }
+        bedTex.needsUpdate = true;
+        if (ringTex) ringTex.needsUpdate = true;
+        texMeanM = m; texSheen = sheen; texMode = mode;
+      }
+
+      var bedGeo = null, bedPos = null, sideGeo = null, sidePos = null;
+      function buildBed() {
+        var P = BED_PTS.length, i;
+        // 前後の断面キャップ（平面UV: 断面マーブルテクスチャ）
+        bedPos = new Float32Array((2 * P + 2) * 3);
+        var uv = new Float32Array((2 * P + 2) * 2);
+        var cxA = 0, cyA = 0;
+        for (i = 0; i < P; i++) {
+          var u = (BED_PTS[i].x + 1.5) / 3, v = (BED_PTS[i].y + 1.5) / 3;
+          uv[i * 2] = u; uv[i * 2 + 1] = v;
+          uv[(P + i) * 2] = u; uv[(P + i) * 2 + 1] = v;
+          cxA += BED_PTS[i].x; cyA += BED_PTS[i].y;
+        }
+        uv[2 * P * 2] = (cxA / P + 1.5) / 3; uv[2 * P * 2 + 1] = (cyA / P + 1.5) / 3;
+        uv[(2 * P + 1) * 2] = uv[2 * P * 2]; uv[(2 * P + 1) * 2 + 1] = uv[2 * P * 2 + 1];
+        var idx = [];
+        for (i = 0; i < P; i++) {
+          var j = (i + 1) % P;
+          idx.push(2 * P, j, i);                 // 前面キャップ
+          idx.push(2 * P + 1, P + i, P + j);     // 背面キャップ
+        }
+        bedGeo = new THREE.BufferGeometry();
+        bedGeo.setAttribute('position', new THREE.BufferAttribute(bedPos, 3).setUsage(THREE.DynamicDrawUsage));
+        bedGeo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+        bedGeo.setIndex(idx);
+        bedMat = new THREE.MeshStandardMaterial({ map: bedTex, bumpMap: grainTex, bumpScale: 0.5, roughness: 0.92, metalness: 0.0, flatShading: true, transparent: true, side: THREE.DoubleSide });
+        bed = new THREE.Mesh(bedGeo, bedMat);
+        bed.renderOrder = 1;
+        scene.add(bed);
+        // 側面（自由表面・壁際の面）: UVは（外周の累積長, 奥行き）で敷く。
+        // 断面の平面UVのままだと奥行き方向にテクスチャが引き伸ばされ、
+        // 手前から奥へ走る縞（線）になるため、側面だけ別の物にする
+        var C = P + 1; // 継ぎ目（始点の列）を複製してUVを一周させる
+        sidePos = new Float32Array(2 * C * 3);
+        var suv = new Float32Array(2 * C * 2);
+        for (i = 0; i < C; i++) {
+          var su = BED_CUM[i] / BED_PERIM;
+          suv[i * 2] = su; suv[i * 2 + 1] = 1;
+          suv[(C + i) * 2] = su; suv[(C + i) * 2 + 1] = 0;
+        }
+        var sidx = [];
+        for (i = 0; i < P; i++) {
+          sidx.push(i, C + i, C + i + 1, i, C + i + 1, i + 1);
+        }
+        sideGeo = new THREE.BufferGeometry();
+        sideGeo.setAttribute('position', new THREE.BufferAttribute(sidePos, 3).setUsage(THREE.DynamicDrawUsage));
+        sideGeo.setAttribute('uv', new THREE.BufferAttribute(suv, 2));
+        sideGeo.setIndex(sidx);
+        bedSideMat = new THREE.MeshStandardMaterial({ map: sideTex, bumpMap: sideGrainTex, bumpScale: 0.5, roughness: 0.92, metalness: 0.0, flatShading: true, transparent: true, side: THREE.DoubleSide });
+        bedSide = new THREE.Mesh(sideGeo, bedSideMat);
+        bedSide.renderOrder = 1;
+        scene.add(bedSide);
+        updateBedGeometry('roll');
+      }
+      function updateBedGeometry(regime) {
+        if (!bedGeo) return;
+        var P = BED_PTS.length, ct = Math.cos(bedTilt), st = Math.sin(bedTilt);
+        var sx = 0, sy = 0, i, p, x, y;
+        var ringX = [], ringY = [];
+        for (i = 0; i < P; i++) {
+          p = BED_PTS[i]; x = p.x; y = p.y;
+          if (p.surf >= 0) {
+            // 自由表面の微細な凹凸（粉の表面らしいザラつき）。弦が幾何学的に
+            // 真っ直ぐに見えないよう、静かなノイズ＋ローリング時のうねりを足す
+            var noff = (hash(i, 41) - 0.5) * 0.03 + 0.008 * Math.sin(p.surf * 23 + 1.7);
+            if (regime === 'roll') noff += 0.012 * Math.sin(p.surf * 9 - elapsed * 3.5);
+            x += SURF_N.x * noff; y += SURF_N.y * noff;
+          }
+          ringX.push(x * ct - y * st); ringY.push(x * st + y * ct);
+          sx += ringX[i]; sy += ringY[i];
+        }
+        for (i = 0; i < P; i++) {
+          bedPos[i * 3] = ringX[i]; bedPos[i * 3 + 1] = ringY[i]; bedPos[i * 3 + 2] = BED_L / 2;
+          bedPos[(P + i) * 3] = ringX[i]; bedPos[(P + i) * 3 + 1] = ringY[i]; bedPos[(P + i) * 3 + 2] = -BED_L / 2;
+        }
+        bedPos[2 * P * 3] = sx / P; bedPos[2 * P * 3 + 1] = sy / P; bedPos[2 * P * 3 + 2] = BED_L / 2;
+        bedPos[(2 * P + 1) * 3] = sx / P; bedPos[(2 * P + 1) * 3 + 1] = sy / P; bedPos[(2 * P + 1) * 3 + 2] = -BED_L / 2;
+        bedGeo.attributes.position.needsUpdate = true;
+        if (sideGeo) {
+          var C = P + 1;
+          for (i = 0; i < C; i++) {
+            var ri = i % P;
+            sidePos[i * 3] = ringX[ri]; sidePos[i * 3 + 1] = ringY[ri]; sidePos[i * 3 + 2] = BED_L / 2;
+            sidePos[(C + i) * 3] = ringX[ri]; sidePos[(C + i) * 3 + 1] = ringY[ri]; sidePos[(C + i) * 3 + 2] = -BED_L / 2;
+          }
+          sideGeo.attributes.position.needsUpdate = true;
+        }
+      }
+
+      function buildRing() {
+        var shape = new THREE.Shape();
+        shape.absarc(0, 0, WALL_R, 0, Math.PI * 2, false);
+        var hole = new THREE.Path();
+        hole.absarc(0, 0, WALL_R - 0.40, 0, Math.PI * 2, true);
+        shape.holes.push(hole);
+        var geo = new THREE.ExtrudeGeometry(shape, { depth: BED_L, bevelEnabled: false, curveSegments: 48 });
+        geo.translate(0, 0, -BED_L / 2);
+        ringMat = new THREE.MeshStandardMaterial({ map: ringTex, bumpMap: ringGrainTex, bumpScale: 0.5, roughness: 0.92, metalness: 0.0, transparent: true, side: THREE.DoubleSide });
+        ring = new THREE.Mesh(geo, ringMat);
+        ring.renderOrder = 1;
+        ring.visible = false;
+        scene.add(ring);
+      }
+
+      /* ============ 粉だまり（質感の仕上げ） ============
+         粉床の肩口と壁との境目に、こぼれた粉のような細かい粒を静かに置く。
+         粉床と同じ傾き（bedTilt）で回し、遠心への遷移でも粉床と一緒に消える。 */
+      function buildDust() {
+        var N = 150;
+        dustMat = new THREE.MeshStandardMaterial({ color: 0xd9c98a, roughness: 0.95, metalness: 0.0, flatShading: true, transparent: true });
+        dust = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.02, 0), dustMat, N);
+        var d = new THREE.Object3D();
+        for (var i = 0; i < N; i++) {
+          var kind = hash(i, 61), px, py;
+          if (kind < 0.62) {
+            // 自由表面の肩口（両端）に寄った粉だまり
+            var end = hash(i, 62) < 0.5 ? 0 : 1;
+            var f = clamp(end + (hash(i, 63) - 0.5) * 0.42, 0, 1);
+            var no = (hash(i, 64) - 0.35) * 0.05;
+            px = SURF_T.x + (SURF_S.x - SURF_T.x) * f + SURF_N.x * no;
+            py = SURF_T.y + (SURF_S.y - SURF_T.y) * f + SURF_N.y * no;
+          } else if (kind < 0.85) {
+            // 表面全体に薄く散った粉
+            var f2 = hash(i, 65), no2 = (hash(i, 66) - 0.3) * 0.035;
+            px = SURF_T.x + (SURF_S.x - SURF_T.x) * f2 + SURF_N.x * no2;
+            py = SURF_T.y + (SURF_S.y - SURF_T.y) * f2 + SURF_N.y * no2;
+          } else {
+            // 壁との境目（表面の両端の少し下、円弧沿い）
+            var aEnd = hash(i, 67) < 0.5 ? 28 : -133;
+            var aa = (aEnd + (hash(i, 68) - 0.5) * 14) * Math.PI / 180;
+            var rr = WALL_R - 0.015 - hash(i, 69) * 0.05;
+            px = Math.cos(aa) * rr; py = Math.sin(aa) * rr;
+          }
+          d.position.set(px, py, (hash(i, 70) * 2 - 1) * (BED_L / 2 - 0.06));
+          d.scale.setScalar(0.6 + hash(i, 71) * 1.1);
+          d.rotation.set(hash(i, 72) * 3, hash(i, 73) * 3, hash(i, 74) * 3);
+          d.updateMatrix();
+          dust.setMatrixAt(i, d.matrix);
+        }
+        dust.instanceMatrix.needsUpdate = true;
+        dust.renderOrder = 2;
+        scene.add(dust);
+      }
+
+      /* ============ 読み出し・バッジ ============ */
+      var REGIME_JA = { slump: 'スランピング', roll: 'ローリング', centrifuge: '遠心' };
+      function updatePanel(inp, regime, G, meanM) {
+        var U = Math.round(meanM * 100);
+        if (mode === 'lub') {
+          $('mainCap').textContent = 'ツヤの強さ';
+          $('mainVal').textContent = Math.round(sheen * 100);
+          $('mainBar').style.width = (sheen * 100) + '%';
+          $('mainBar').style.background = lubOver(inp.lubMin) ? '#f26d6d' : '#e8eef7';
+          $('gVal').textContent = '—';
+          $('gBar').style.width = '0%';
+          $('sheenVal').textContent = Math.round(sheen * 100);
+          $('sheenUnit').textContent = ' %';
+          $('sheenBar').style.width = (sheen * 100) + '%';
+        } else {
+          $('mainCap').textContent = '混合の均一さ';
+          $('mainVal').textContent = U;
+          $('mainBar').style.width = U + '%';
+          $('mainBar').style.background = '#cbb98d';
+          $('gVal').textContent = G;
+          $('gBar').style.width = G + '%';
+          $('sheenVal').textContent = '—';
+          $('sheenUnit').textContent = '';
+          $('sheenBar').style.width = '0%';
+        }
+        $('regimeVal').textContent = REGIME_JA[regime];
+        var rb = $('regimeBar');
+        if (regime === 'roll') { rb.style.width = '65%'; rb.style.background = '#4cc38a'; }
+        else if (regime === 'slump') { rb.style.width = '30%'; rb.style.background = '#f5c542'; }
+        else { rb.style.width = '100%'; rb.style.background = '#f26d6d'; }
+
+        var badge = $('badge'), st = $('stateText'), hint = $('stateHint');
+        var cls = 'state-badge', text = '', h = '';
+        if (mode === 'lub') {
+          if (lubOver(inp.lubMin)) {
+            cls += ' bad'; text = 'ツヤが強すぎる（過混合）';
+            h = '滑沢剤の被膜が厚くなりすぎています。硬度と溶出が落ちる側です。';
+          } else if (inp.lubMin >= 1) {
+            cls += ' good'; text = 'うっすらツヤが出ている';
+            h = '滑沢剤が行き渡ってきました。この程度で十分です。';
+          } else {
+            text = 'まだツヤなし';
+            h = '滑沢剤がまだ行き渡っていません。もう少しだけ回して。';
+          }
+        } else if (regime === 'centrifuge') {
+          cls += ' bad'; text = '壁に張り付いている（遠心）';
+          h = '速すぎて粉が流れ落ちません。時間をかけても混ざらず、むしろ偏析します。ローリング帯（10〜32rpm）へ。';
+        } else if (regime === 'slump') {
+          cls += ' warn'; text = 'ゴロゴロ…塊で崩れている';
+          h = 'スランピングです。塊のまま崩れるので、混ざりはゆっくりです。';
+        } else if (U < 55) {
+          cls += ' bad'; text = '後末の色がまだら';
+          h = 'まだ混ざり切っていません。このまま打つと錠剤ごとに崩壊・溶出がバラつきます。';
+        } else if (U < 80) {
+          cls += ' warn'; text = '混ざってきた';
+          h = 'なめらかに流れ落ちています（ローリング）。まだ少しムラが残ります。';
+        } else {
+          cls += ' good'; text = '色が均一に混ざった';
+          h = '後末の色が均一です。崩壊・溶出が揃う土台ができました。';
+        }
+        badge.className = cls;
+        st.textContent = text;
+        hint.textContent = h;
+        return U;
+      }
+
+      /* ============ 推移グラフ ============ */
+      var hist = [];
+      function drawChart() {
+        var cv = $('chart'), ctx = cv.getContext('2d');
+        var W = cv.width, H = cv.height;
+        ctx.clearRect(0, 0, W, H);
+        ctx.strokeStyle = 'rgba(120,140,170,.25)';
+        ctx.lineWidth = 1;
+        [0.25, 0.5, 0.75].forEach(function (f) {
+          ctx.beginPath(); ctx.moveTo(0, H * f); ctx.lineTo(W, H * f); ctx.stroke();
+        });
+        if (hist.length < 2) return;
+        ctx.strokeStyle = '#5ea0e8';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (var i = 0; i < hist.length; i++) {
+          var x = i / 119 * W, y = H - 6 - hist[i] / 100 * (H - 14);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+
+      /* ============ メインループ ============ */
+      var lastT = performance.now(), panelAcc = 0, chartAcc = 0;
+      function frame(now) {
+        requestAnimationFrame(frame);
+        var dt = Math.min((now - lastT) / 1000, 0.05);
+        lastT = now;
+        elapsed += dt;
+        var inp = readInputs();
+        var regime = mixRegime(inp.rpm);
+        var G = gomatsuUniformity(inp.gomMin, inp.rpm);
+        var target = mode === 'lub' ? 1 : G / 100;
+        var visRpm = inp.rpm * VIS;
+        drumAngle += dt * visRpm * Math.PI * 2 / 60;
+        if (drum) drum.rotation.z = drumAngle;
+
+        // ツヤ（滑沢剤モードのみ）
+        var sheenT = mode === 'lub' ? lubSheenTarget(inp.lubMin) : 0;
+        sheen += (sheenT - sheen) * (1 - Math.exp(-0.8 * dt));
+        if (flowMat) flowMat.roughness = 0.85 - 0.55 * sheen;
+        if (bedMat) { bedMat.roughness = 0.92 - 0.55 * sheen; bedMat.bumpScale = 0.5 * (1 - 0.45 * sheen); }
+        if (bedSideMat) { bedSideMat.roughness = 0.92 - 0.55 * sheen; bedSideMat.bumpScale = 0.5 * (1 - 0.45 * sheen); }
+        if (ringMat) { ringMat.roughness = 0.92 - 0.55 * sheen; ringMat.bumpScale = 0.5 * (1 - 0.45 * sheen); }
+        if (dustMat) dustMat.roughness = 0.95 - 0.5 * sheen;
+
+        // 粉床のスランプ位相と傾き（塊で持ち上がってはガラッと崩れる）
+        if (regime === 'slump') bedPhase = (bedPhase + dt / 6.0) % 1;
+        var avalanche = regime === 'slump' && bedPhase > 0.78;
+        var targetTilt = 0;
+        if (regime === 'slump') {
+          targetTilt = bedPhase < 0.78
+            ? 0.20 * Math.pow(bedPhase / 0.78, 1.5)
+            : 0.20 * (1 - (bedPhase - 0.78) / 0.22);
+        }
+        var lam = targetTilt < bedTilt ? 10 : 3;
+        bedTilt += (targetTilt - bedTilt) * (1 - Math.exp(-lam * dt));
+        if (bed) updateBedGeometry(regime);
+
+        // 遠心: 粉床が壁一面のリングへ遷移する
+        centMix += ((regime === 'centrifuge' ? 1 : 0) - centMix) * (1 - Math.exp(-3 * dt));
+        if (bed) { bed.visible = centMix < 0.97; bedMat.opacity = 1 - centMix; }
+        if (bedSide) { bedSide.visible = centMix < 0.97; bedSideMat.opacity = 1 - centMix; }
+        if (dust) { dust.visible = centMix < 0.97; dustMat.opacity = 1 - centMix; dust.rotation.z = bedTilt; }
+        if (ring) { ring.visible = centMix > 0.03; ringMat.opacity = centMix; ring.rotation.z = drumAngle; }
+        if (flow) flow.visible = centMix < 0.5;
+
+        var pulses = [];
+        for (var c = 0; c < 5; c++) pulses.push(Math.pow(Math.max(0, Math.sin(elapsed * 1.3 + c * 1.3)), 8));
+
+        var ct2 = Math.cos(bedTilt), st2 = Math.sin(bedTilt);
+        var sTx = SURF_T.x * ct2 - SURF_T.y * st2, sTy = SURF_T.x * st2 + SURF_T.y * ct2;
+        var sSx = SURF_S.x * ct2 - SURF_S.y * st2, sSy = SURF_S.x * st2 + SURF_S.y * ct2;
+        var nTx = SURF_N.x * ct2 - SURF_N.y * st2, nTy = SURF_N.x * st2 + SURF_N.y * ct2;
+
+        // 表面を流れる薄い層（細かい粒）。壁際・床の中の区間は粉床の塊に隠れる
+        var mixSum = 0;
+        for (var i = 0; i < FLOW_N; i++) {
+          var pt = pts[i];
+          var pulseI = regime === 'slump' ? (avalanche ? 1 : 0) : pulses[pt.clump];
+          pt.u = phaseAdvance(pt.u, regime, visRpm, dt, pulseI);
+          var pos = particlePos(pt, regime);
+          var inCasc = pos.cascade && (regime === 'roll' || avalanche);
+          pt.m = advanceMix(pt.m, target, regime, inCasc, dt);
+          mixSum += pt.m;
+          var px, py;
+          if (pos.cascade) {
+            var uu = ((pt.u + pt.jit) % 1 + 1) % 1;
+            var w2 = clamp((uu - 0.5) / 0.35, 0, 1);
+            var off = 0.03 + pt.layer * 0.10;
+            px = sSx + (sTx - sSx) * w2 + nTx * off;
+            py = sSy + (sTy - sSy) * w2 + nTy * off;
+          } else {
+            var gx = pos.x, gy = -pos.y;
+            px = gx * ct2 - gy * st2;
+            py = gx * st2 + gy * ct2;
+            if (regime !== 'centrifuge') {
+              var sd = (px - sSx) * nTx + (py - sSy) * nTy;
+              if (sd > 0.015) { px -= nTx * (sd - 0.015); py -= nTy * (sd - 0.015); }
+            }
+          }
+          dummy.position.set(px, py, pt.z);
+          dummy.scale.setScalar(pt.scale);
+          dummy.rotation.set(0, 0, 0);
+          dummy.updateMatrix();
+          flow.setMatrixAt(i, dummy.matrix);
+          var col;
+          if (mode === 'lub') {
+            col = lerp3(COL_UNI, [255, 255, 255], sheen * 0.15);
+          } else if (pt.isPost) {
+            col = lerp3(COL_POST, COL_UNI, pt.m);
+          } else {
+            col = lerp3(COL_BASE, COL_UNI, pt.m * 0.8);
+          }
+          tmpColor.setRGB(col[0] / 255, col[1] / 255, col[2] / 255);
+          flow.setColorAt(i, tmpColor);
+        }
+        flow.instanceMatrix.needsUpdate = true;
+        if (flow.instanceColor) flow.instanceColor.needsUpdate = true;
+
+        curMeanM = mixSum / FLOW_N;
+        var meanM = curMeanM;
+        if (bedTex && (Math.abs(curMeanM - texMeanM) > 0.02 || texMode !== mode || (mode === 'lub' && Math.abs(sheen - texSheen) > 0.05))) drawBedTexture();
+        panelAcc += dt; chartAcc += dt;
+        if (panelAcc > 0.15) {
+          panelAcc = 0;
+          var U = updatePanel(inp, regime, G, meanM);
+          if (chartAcc > 0.25) {
+            chartAcc = 0;
+            hist.push(mode === 'lub' ? Math.round(sheen * 100) : U);
+            if (hist.length > 120) hist.shift();
+            drawChart();
+          }
+        }
+        if (controls) controls.update();
+        renderer.render(scene, camera);
+      }
+
+      /* ============ 操作の配線 ============ */
+      function setMode(next) {
+        mode = next;
+        $('modeGom').className = next === 'gomatsu' ? 'active' : '';
+        $('modeLub').className = next === 'lub' ? 'active' : '';
+        $('ctlGomTime').style.display = next === 'gomatsu' ? '' : 'none';
+        $('ctlLubTime').style.display = next === 'lub' ? '' : 'none';
+        hist = [];
+      }
+      $('modeGom').addEventListener('click', function () { setMode('gomatsu'); });
+      $('modeLub').addEventListener('click', function () { setMode('lub'); });
+      [gomMinEl, lubMinEl, rpmEl].forEach(function (el) { el.addEventListener('input', syncLabels); });
+
+      var PRESETS = {
+        standard:  { mode: 'gomatsu', gomMin: 10, rpm: 20 },
+        slump:     { mode: 'gomatsu', gomMin: 15, rpm: 7 },
+        centrifuge:{ mode: 'gomatsu', gomMin: 10, rpm: 38 },
+        lubok:     { mode: 'lub', lubMin: 2, rpm: 20 },
+        lubover:   { mode: 'lub', lubMin: 9, rpm: 20 }
+      };
+      document.querySelectorAll('[data-preset]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var p = PRESETS[btn.getAttribute('data-preset')];
+          if (!p) return;
+          setMode(p.mode);
+          if (p.gomMin !== undefined) gomMinEl.value = p.gomMin;
+          if (p.lubMin !== undefined) lubMinEl.value = p.lubMin;
+          if (p.rpm !== undefined) rpmEl.value = p.rpm;
+          syncLabels();
+        });
+      });
+      $('resetBtn').addEventListener('click', function () {
+        seedParticles();
+        sheen = 0;
+        hist = [];
+        bedPhase = 0;
+        bedTilt = 0;
+        texMeanM = -1;
+      });
+
+      /* ============ 起動 ============ */
+      syncLabels();
+      try {
+        initGL();
+        dummy = new THREE.Object3D();
+        tmpColor = new THREE.Color();
+        requestAnimationFrame(frame);
+      } catch (e) {
+        $('nogl').style.display = 'grid';
+      }
+    })();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,1371 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <title>打錠ステージ3D試作（ロータリー打錠機）</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --bg: #0c0f13;
+        --panel: #13171d;
+        --panel-2: #181d24;
+        --line: #262d36;
+        --ink: #e8ecf1;
+        --ink-dim: #9aa6b2;
+        --ink-faint: #67727e;
+        --accent: #e8a33d;
+        --accent-ink: #1a1206;
+        --warn: #e86a5e;
+        --steel: #c9d1d9;
+        --die: #7d858f;
+        --powder: #7fb2e0;
+        --radius: 10px;
+      }
+      * { box-sizing: border-box; }
+      html, body { height: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", sans-serif;
+        display: flex;
+        flex-direction: column;
+        height: 100dvh;
+        overflow: hidden;
+      }
+      button { min-height: 2.25rem; font: inherit; cursor: pointer; }
+
+      header {
+        padding: 12px 20px 10px;
+        border-bottom: 1px solid var(--line);
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 6px 16px;
+        flex: none;
+      }
+      header h1 {
+        margin: 0;
+        font-size: 1.25rem;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+      }
+      header .badge {
+        font-size: 0.72rem;
+        font-weight: 700;
+        color: var(--accent-ink);
+        background: var(--accent);
+        border-radius: 4px;
+        padding: 2px 8px;
+        vertical-align: 2px;
+      }
+      header p {
+        margin: 0;
+        flex-basis: 100%;
+        font-size: 0.82rem;
+        line-height: 1.55;
+        color: var(--ink-dim);
+        max-width: 76em;
+      }
+      header p .pc { color: var(--ink); font-weight: 500; }
+      .mode-link {
+        margin-left: auto;
+        border: 1px solid var(--line);
+        background: var(--panel-2);
+        color: var(--ink);
+        border-radius: var(--radius);
+        padding: 8px 14px;
+        font-size: 0.86rem;
+        font-weight: 500;
+        text-decoration: none;
+        white-space: nowrap;
+      }
+      .mode-link:hover { border-color: #3a434e; }
+
+      main {
+        flex: 1;
+        display: flex;
+        min-height: 0;
+      }
+
+      /* ---------- 3D stage ---------- */
+      #stage {
+        flex: 1;
+        position: relative;
+        min-width: 0;
+        background: radial-gradient(120% 90% at 50% 30%, #161b22 0%, #0c0f13 70%);
+      }
+      #stage canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+      .hud {
+        position: absolute;
+        pointer-events: none;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .hud-phase { top: 16px; left: 18px; }
+      .hud-phase .label { font-size: 0.7rem; letter-spacing: 0.14em; color: var(--ink-faint); }
+      .hud-phase .value {
+        font-size: 1.9rem;
+        font-weight: 700;
+        line-height: 1.15;
+        text-shadow: 0 2px 14px rgba(0,0,0,0.6);
+      }
+      .hud-spec { top: 16px; right: 18px; text-align: right; }
+      .hud-spec .row { font-family: "IBM Plex Mono", monospace; font-size: 0.92rem; color: var(--ink); }
+      .hud-spec .row small { font-family: "Noto Sans JP", sans-serif; font-size: 0.7rem; color: var(--ink-faint); margin-right: 6px; letter-spacing: 0.08em; }
+      .hud-spec .row b { color: var(--accent); font-weight: 600; }
+      #cyclebar {
+        position: absolute;
+        left: 0; right: 0; bottom: 0;
+        height: 4px;
+        background: rgba(255,255,255,0.07);
+      }
+      #cyclebar i {
+        display: block; height: 100%; width: 100%;
+        background: var(--accent);
+        transform-origin: left center;
+        transform: scaleX(0);
+      }
+      #fallback {
+        position: absolute; inset: 0;
+        display: none;
+        place-items: center;
+        padding: 24px;
+        text-align: center;
+        color: var(--ink-dim);
+        font-size: 0.9rem;
+        line-height: 1.7;
+      }
+
+      /* ---------- control panel ---------- */
+      aside {
+        width: 324px;
+        flex: none;
+        border-left: 1px solid var(--line);
+        background: var(--panel);
+        overflow-y: auto;
+        padding: 16px 18px 24px;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+      }
+      section h2 {
+        margin: 0 0 10px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        color: var(--ink-faint);
+      }
+      .phase-steps {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+      }
+      .phase-steps span {
+        font-size: 0.74rem;
+        padding: 4px 9px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        color: var(--ink-faint);
+        transition: color .15s, border-color .15s, background .15s;
+      }
+      .phase-steps span.on {
+        color: var(--accent-ink);
+        background: var(--accent);
+        border-color: var(--accent);
+        font-weight: 700;
+      }
+      .phase-steps span.done { color: var(--ink-dim); border-color: #39424d; }
+
+      .playrow { display: flex; gap: 8px; }
+      .btn {
+        border: 1px solid var(--line);
+        background: var(--panel-2);
+        color: var(--ink);
+        border-radius: var(--radius);
+        padding: 8px 14px;
+        font-size: 0.86rem;
+        font-weight: 500;
+      }
+      .btn:hover { border-color: #3a434e; }
+      .btn.primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: var(--accent-ink);
+        font-weight: 700;
+        flex: 1;
+      }
+      .btn[aria-pressed="true"] {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: var(--accent-ink);
+        font-weight: 700;
+      }
+      .btn.warn[aria-pressed="true"] { background: var(--warn); border-color: var(--warn); color: #fff; }
+
+      .slider-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin-bottom: 6px;
+      }
+      .slider-head .name { font-size: 0.9rem; font-weight: 500; }
+      .slider-head .val { font-family: "IBM Plex Mono", monospace; font-size: 1.05rem; color: var(--accent); font-weight: 600; }
+      input[type="range"] {
+        width: 100%;
+        accent-color: var(--accent);
+        height: 2.25rem;
+        margin: 0;
+      }
+      .slider-scale {
+        display: flex; justify-content: space-between;
+        font-size: 0.7rem; color: var(--ink-faint);
+        font-family: "IBM Plex Mono", monospace;
+        margin-top: -4px;
+      }
+      .note { font-size: 0.76rem; color: var(--ink-faint); line-height: 1.6; margin: 8px 0 0; }
+
+      .state-btns { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+      .state-btns .btn { padding: 8px 2px; font-size: 0.8rem; text-align: center; white-space: nowrap; }
+      #state-desc { font-size: 0.8rem; color: var(--ink-dim); line-height: 1.6; margin: 10px 0 0; min-height: 2.6em; }
+
+      .spec-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      .spec-cell {
+        background: var(--panel-2);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        padding: 9px 12px;
+      }
+      .spec-cell small { display: block; font-size: 0.68rem; letter-spacing: 0.1em; color: var(--ink-faint); margin-bottom: 2px; }
+      .spec-cell .v { font-family: "IBM Plex Mono", monospace; font-size: 1.12rem; font-weight: 600; }
+      .spec-cell .v em { font-style: normal; font-size: 0.74rem; color: var(--ink-dim); }
+
+      .legend { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+      .legend li { display: flex; align-items: center; gap: 10px; font-size: 0.85rem; }
+      .legend .sw {
+        width: 22px; height: 14px; flex: none;
+        border-radius: 3px;
+        border: 1px solid rgba(255,255,255,0.18);
+      }
+      .legend small { color: var(--ink-faint); font-size: 0.72rem; margin-left: auto; text-align: right; }
+
+      .howto { font-size: 0.78rem; color: var(--ink-faint); line-height: 1.9; margin: 0; }
+      .howto b { color: var(--ink-dim); font-weight: 500; }
+
+      @media (max-width: 880px) {
+        body { overflow: auto; height: auto; min-height: 100dvh; }
+        main { flex-direction: column; }
+        #stage { flex: none; height: 56dvh; min-height: 340px; }
+        aside { width: auto; border-left: none; border-top: 1px solid var(--line); overflow: visible; }
+        .hud-phase .value { font-size: 1.5rem; }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>打錠ステージ3D試作</h1>
+      <span class="badge">ロータリー打錠機</span>
+      <a class="mode-link" href="prototype.html">単式に戻る</a>
+      <p>
+        錠剤づくりゲームへ three.js を導入する試作です。単式1ステーションから、回転盤が回り続けるロータリー打錠機の再現に作り替えました。
+        盤の外側のホッパーから粉がシュートを滑って給粉フレームへ入り、臼がフレームの下を通る間に充填され、後端のスクレーパーですり切りされます。
+        圧縮された錠剤は下杵で押し上げられ、固定されたテイクオフガイドに当たって外周へ滑り、シュートへ落ちます。
+        <span class="pc">PCでの閲覧がおすすめです。</span>
+      </p>
+    </header>
+
+    <main>
+      <div id="stage">
+        <div class="hud hud-phase">
+          <span class="label">追跡中の臼の工程</span>
+          <span class="value" id="hud-phase">給粉・すり切り</span>
+        </div>
+        <div class="hud hud-spec">
+          <div class="row"><small>錠剤厚み</small><b id="hud-thick">4.0</b> mm</div>
+          <div class="row"><small>打錠圧</small><b id="hud-press">14</b> kN</div>
+          <div class="row"><small>回転速度</small><b id="hud-rpm">2.5</b> rpm</div>
+        </div>
+        <div id="cyclebar"><i id="cyclebar-fill"></i></div>
+        <div id="fallback">
+          <p>3Dを表示できませんでした。<br />通信環境と、WebGLが使えるブラウザ（最新のChrome / Edge / Safariなど）を確認してください。</p>
+        </div>
+      </div>
+
+      <aside>
+        <section>
+          <h2>工程（追跡中の臼）</h2>
+          <div class="phase-steps" id="phase-steps"></div>
+          <div class="playrow" style="margin-top:12px">
+            <button class="btn primary" id="btn-play" type="button">❚❚ 一時停止</button>
+            <button class="btn" id="btn-cut" type="button" aria-pressed="true">断面表示</button>
+          </div>
+          <p class="note">金色のリングが付いた臼を追跡しています。断面表示は回転盤とハウジングの手前を切り取り、臼の中の粉体と下杵が見えるようにする表示です。</p>
+        </section>
+
+        <section>
+          <h2>設定中の条件</h2>
+          <div class="spec-grid">
+            <div class="spec-cell"><small>錠剤厚み</small><span class="v" id="spec-thick">4.0 <em>mm</em></span></div>
+            <div class="spec-cell"><small>打錠圧</small><span class="v" id="spec-press">14 <em>kN</em></span></div>
+          </div>
+        </section>
+
+        <section>
+          <h2>パラメーター</h2>
+          <div class="slider-head">
+            <span class="name">打錠圧</span>
+            <span class="val"><span id="press-val">14</span> kN</span>
+          </div>
+          <input type="range" id="press-slider" min="4" max="24" step="0.5" value="14" aria-label="打錠圧（kN）" />
+          <div class="slider-scale"><span>4</span><span>14</span><span>24</span></div>
+          <p class="note">圧が高いほど錠剤は薄く（4.8→3.1mm）締まり、色が深く・表面は滑らかになります。</p>
+
+          <div class="slider-head" style="margin-top:16px">
+            <span class="name">回転速度</span>
+            <span class="val"><span id="speed-val">2.5</span> rpm</span>
+          </div>
+          <input type="range" id="speed-slider" min="1" max="6" step="0.5" value="2.5" aria-label="回転速度（rpm）" />
+          <div class="slider-scale"><span>1</span><span>2.5</span><span>6</span></div>
+          <p class="note">回転盤の速さです。各臼は1周で1錠を打ちます。</p>
+
+          <div class="slider-head" style="margin-top:16px">
+            <span class="name">状態</span>
+          </div>
+          <div class="state-btns" role="group" aria-label="状態切替">
+            <button class="btn" type="button" data-state="normal" aria-pressed="true">正常</button>
+            <button class="btn warn" type="button" data-state="capping" aria-pressed="false">キャッピング</button>
+            <button class="btn warn" type="button" data-state="sticking" aria-pressed="false">スティッキング</button>
+          </div>
+          <p id="state-desc">正常な打錠。給粉→すり切り→圧縮→排出→テイクオフが回転に乗って進みます。</p>
+          <p class="note">圧と状態は、各臼が給粉ゾーンに入るタイミングでその臼に反映されます（回っている臼の分は打ち終わってから変わります）。</p>
+        </section>
+
+        <section>
+          <h2>部品の凡例</h2>
+          <ul class="legend">
+            <li><span class="sw" style="background:var(--steel)"></span>上杵・下杵<small>IPT-B系の段付き形状</small></li>
+            <li><span class="sw" style="background:var(--die)"></span>回転盤・臼<small>臼10個・ボア Ø12.8</small></li>
+            <li><span class="sw" style="background:var(--powder)"></span>粉体 → 錠剤<small>圧縮で色と厚みが変化</small></li>
+            <li><span class="sw" style="background:#5d646d"></span>給粉フレーム・ホッパー<small>粉を臼へ導く</small></li>
+            <li><span class="sw" style="background:#b9c1c9"></span>テイクオフガイド<small>固定ガイドで錠剤を外へ</small></li>
+          </ul>
+        </section>
+
+        <section>
+          <h2>操作</h2>
+          <p class="howto">
+            <b>ドラッグ</b> 回転　／　<b>ホイール・ピンチ</b> ズーム　／　<b>右ドラッグ</b> 移動<br />
+            回転盤は回り続けます。金色リングの臼を1周追うと、工程の順序が分かります。
+          </p>
+        </section>
+      </aside>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+        <script src="controls-spec.js"></script>
+
+    <script>
+      (function () {
+      'use strict';
+
+      /* === KINEMATICS BEGIN ===
+         ロータリー打錠機の運動学（純関数・THREE 非依存）
+         psi: その臼の工程角 0..1（0 = 給粉開始点。世界角度 alpha = A0 - psi*2π の位置にいる）
+         pr: { T: 錠剤厚みmm, state: 'normal'|'capping'|'sticking' }
+         座標系: y が上向き、臼の上面（回転盤の上面）が y=22、ピッチ円半径 34
+         ================================================================ */
+      var DIE_TOP = 22;
+      var UPPER_REST = 40;              // 上杵杵面の待機高さ
+      var PITCH_R = 34;
+      var HEAP = 2.2;                   // フレーム内での粉面の盛り上がり（すり切り前）
+      var A0 = 150 * Math.PI / 180;     // 給粉開始点の世界角度
+
+      var PHASES = [
+        { id: 'fill',  name: '給粉・すり切り', t0: 0.00, t1: 0.15 },
+        { id: 'comp',  name: '圧縮',           t0: 0.15, t1: 0.375 },
+        { id: 'eject', name: '排出',           t0: 0.375, t1: 0.44 },
+        { id: 'take',  name: 'テイクオフ',     t0: 0.44, t1: 0.56 },
+        { id: 'ret',   name: '戻り',           t0: 0.56, t1: 1.00 }
+      ];
+
+      function clamp01(v) { return Math.min(1, Math.max(0, v)); }
+      function lerp(a, b, u) { return a + (b - a) * u; }
+      function sstep(u) { u = clamp01(u); return u * u * (3 - 2 * u); }
+      function easeIO(u) { u = clamp01(u); return u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; }
+      function easeInQ(u) { u = clamp01(u); return u * u; }
+      function wrap01(v) { return v - Math.floor(v); }
+
+      function thicknessFromPressure(p) { return 4.8 + (3.1 - 4.8) * ((p - 4) / 20); }
+
+      /* 上杵杵面の高さ: 圧力ロールの下を通る区間だけ下がる */
+      function upperYAt(psi, T) {
+        var upperFinal = (DIE_TOP - T * 2.3) + T;
+        if (psi < 0.208) return UPPER_REST;
+        if (psi < 0.250) return lerp(UPPER_REST, upperFinal, easeIO((psi - 0.208) / 0.042));
+        if (psi < 0.270) return upperFinal;
+        if (psi < 0.345) return lerp(upperFinal, UPPER_REST, easeIO((psi - 0.270) / 0.075));
+        return UPPER_REST;
+      }
+
+      /* --- テイクオフガイド（固定板）の形状 ---
+         面は「接触開始角 GUIDE_ALPHA で、盤上を回る錠剤（中心半径 PITCH_R）にちょうど触れる」位置に置く。
+         接触中、錠剤中心は面から錠剤半径（6）ぶん離れた線の上を進むので、板が錠剤を貫くことはない。
+         シーン側のガイドメッシュもこの定数から作る（同じ形状を二重に持たない）。 */
+      var GUIDE_ALPHA = -15 * Math.PI / 180;   // 接触が始まる世界角度
+      var GUIDE_GAMMA = 48 * Math.PI / 180;    // 面が進行方向から外向きへ振れる角
+      var GUIDE_THICK = 1.6;                   // 板の厚み
+      var GUIDE_S0 = -6, GUIDE_S1 = 22;        // 接触点の足元を 0 とした板の範囲（面方向）
+      var GUIDE = (function () {
+        var ca = Math.cos(GUIDE_ALPHA), sa = Math.sin(GUIDE_ALPHA);
+        var rx = ca, rz = sa;                  // 外向き
+        var tx = sa, tz = -ca;                 // 進行方向（角度が減る向き）
+        var dx = tx * Math.cos(GUIDE_GAMMA) + rx * Math.sin(GUIDE_GAMMA);
+        var dz = tz * Math.cos(GUIDE_GAMMA) + rz * Math.sin(GUIDE_GAMMA);
+        var nx = -dz, nz = dx;                 // 面の法線（錠剤中心のある側）
+        var p0x = PITCH_R * ca - 6 * nx, p0z = PITCH_R * sa - 6 * nz;   // 面上の点（接触点の足元）
+        var pn = p0x * nx + p0z * nz;
+        function radiusAt(alpha) {             // 面に接したまま回る錠剤中心の半径
+          var den = Math.cos(alpha) * nx + Math.sin(alpha) * nz;
+          return (pn + 6) / Math.max(den, 0.05);
+        }
+        var psiC = (A0 - GUIDE_ALPHA) / (Math.PI * 2);
+        var psiRel = psiC + 0.04;
+        for (var k = 0; k <= 2000; k++) {      // 中心が盤の縁（半径47.5）に達して離れる psi を探す
+          var al = GUIDE_ALPHA - k * 0.0005;
+          if (radiusAt(al) >= 47.5) { psiRel = (A0 - al) / (Math.PI * 2); break; }
+        }
+        return { dx: dx, dz: dz, nx: nx, nz: nz, p0x: p0x, p0z: p0z, pn: pn,
+                 radiusAt: radiusAt, psiC: psiC, psiRel: psiRel };
+      })();
+
+      function stationKinematics(psi, pr) {
+        var T = pr.T, state = pr.state;
+        var looseH = T * 2.3;                    // 粉の充填高さ（未圧縮）
+        var lowerFill = DIE_TOP - looseH;        // 充填時の下杵杵面
+        var capT = T * 0.28, bodyT = T - capT;
+        var upperY = upperYAt(psi, T);
+
+        /* --- 下杵: 排出カムで臼上面まで上がり、テイクオフ後に充填深さへ戻る --- */
+        var lowerY;
+        if (psi < 0.375)      lowerY = lowerFill;
+        else if (psi < 0.440) lowerY = lerp(lowerFill, DIE_TOP, easeIO((psi - 0.375) / 0.065));
+        else if (psi < 0.560) lowerY = DIE_TOP;
+        else if (psi < 0.660) lowerY = lerp(DIE_TOP, lowerFill, easeIO((psi - 0.560) / 0.100));
+        else                  lowerY = lowerFill;
+
+        /* --- 充填の進み具合（フレームの下を通る間に満ちる） --- */
+        var fillAmt = psi < 0.117 ? sstep((psi - 0.008) / 0.095) : 1;
+
+        var col = { visible: false, bottom: lowerFill, h: 0, compact: 0, radial: 0, yOff: 0, tilt: 0, opacity: 1 };
+        var cap = { visible: false, bottom: 0, h: capT, radial: 0, opacity: 1 };
+
+        if (psi < 0.117) {                       /* 給粉（フレーム下） */
+          col.visible = fillAmt > 0.01;
+          col.bottom = lowerFill;
+          col.h = Math.max((looseH + HEAP) * fillAmt, 0.001);
+        } else if (psi < 0.138) {                /* すり切り: 粉面が臼上面にそろう */
+          col.visible = true;
+          col.bottom = lowerFill;
+          col.h = lerp(looseH + HEAP, looseH, sstep((psi - 0.117) / 0.021));
+        } else if (psi < 0.208) {                /* 圧縮ゾーンへ移動 */
+          col.visible = true;
+          col.bottom = lowerFill;
+          col.h = looseH;
+        } else if (psi < 0.270) {                /* 圧縮・保圧 */
+          col.visible = true;
+          col.bottom = lowerFill;
+          var top = Math.min(upperY, DIE_TOP);
+          col.h = Math.max(top - lowerFill, T);
+          col.compact = clamp01((looseH - col.h) / (looseH - T));
+          if (psi >= 0.250) { col.h = T; col.compact = 1; }
+        } else if (psi < 0.375) {                /* 上杵上昇 */
+          col.visible = true;
+          col.compact = 1;
+          if (state === 'sticking') {
+            var detachPsi = 0.270 + 0.55 * 0.075;
+            if (psi <= detachPsi) { col.bottom = upperY - T; col.h = T; }   /* 杵面に張り付いて上がる */
+            else {                                                          /* 外れて臼の中へ落ちる */
+              var fp = easeInQ((psi - detachPsi) / (0.375 - detachPsi));
+              col.bottom = lerp(upperYAt(detachPsi, T) - T, lowerFill, fp);
+              col.h = T;
+            }
+          } else if (state === 'capping') {
+            col.bottom = lowerFill;
+            col.h = bodyT;                                                  /* 本体だけ残る（上層は下の cap 側） */
+          } else {
+            col.bottom = lowerFill;
+            col.h = T;
+          }
+        } else if (psi < 0.440) {                /* 排出（下杵が押し上げる） */
+          col.visible = true;
+          col.compact = 1;
+          col.bottom = lowerY;
+          col.h = state === 'capping' ? bodyT : T;
+        } else if (psi < 0.560) {                /* テイクオフ（固定ガイドの面に沿って外へ） */
+          col.visible = true;
+          col.compact = 1;
+          col.bottom = DIE_TOP;
+          col.h = state === 'capping' ? bodyT : T;
+          if (psi < GUIDE.psiC) {
+            col.radial = 0;                      /* まだガイドに触れていない */
+          } else {
+            /* 面に接したまま外へ押し出される。中心が盤の縁を過ぎると落ち始め、
+               やがて板の外端を過ぎて面から離れる（半径は面の拘束そのまま） */
+            var alpha = A0 - psi * Math.PI * 2;
+            col.radial = Math.min(Math.max(GUIDE.radiusAt(alpha) - PITCH_R, 0), 24);
+            var fw = clamp01((psi - GUIDE.psiRel) / 0.055);
+            col.yOff = -16 * easeInQ(fw);
+            col.tilt = -0.9 * sstep(fw);
+            col.opacity = 1 - sstep((fw - 0.3) / 0.6);
+            if (col.opacity <= 0.02) col.visible = false;
+          }
+        }
+        /* psi >= 0.56: 空の臼が給粉へ戻る（col は不可視のまま） */
+
+        /* --- キャッピングの上層（cap）: 杵面に残る → 落ちて盤の上に残る → ガイド手前で消える --- */
+        if (state === 'capping' && psi >= 0.270 && psi < 0.560) {
+          cap.visible = true;
+          if (psi < 0.360) {
+            cap.bottom = upperY - capT;
+            cap.radial = 0;
+          } else {
+            var cf = easeInQ((psi - 0.360) / 0.055);
+            cap.bottom = lerp(UPPER_REST - capT, DIE_TOP, cf);
+            cap.radial = 8.5 * sstep((psi - 0.360) / 0.055);
+          }
+          cap.opacity = 1 - sstep((psi - 0.430) / 0.060);
+          if (cap.opacity <= 0.02) cap.visible = false;
+        }
+
+        var phase = PHASES[PHASES.length - 1];
+        for (var i = 0; i < PHASES.length; i++) {
+          if (psi >= PHASES[i].t0 && psi < PHASES[i].t1) { phase = PHASES[i]; break; }
+        }
+        return {
+          phase: phase, upperY: upperY, lowerY: lowerY, fillAmt: fillAmt,
+          col: col, cap: cap
+        };
+      }
+      /* === KINEMATICS END === */
+
+      /* ================================================================
+         UI と状態管理
+         圧と状態は「設定中（pending）」を持ち、各臼が給粉ゾーンに入る時にその臼へ反映する
+         ================================================================ */
+      function $(id) { return document.getElementById(id); }
+      var pending = { pressure: 14, state: 'normal' };
+      var rpm = 2.5;
+      var playing = true;
+      var cut = { plane: null };
+
+      var stepsEl = $('phase-steps');
+      var stepEls = PHASES.map(function (p) {
+        var s = document.createElement('span');
+        s.textContent = p.name;
+        stepsEl.appendChild(s);
+        return s;
+      });
+      var STATE_DESC = {
+        normal: '正常な打錠。給粉→すり切り→圧縮→排出→テイクオフが回転に乗って進みます。',
+        capping: 'キャッピング：圧縮後に上杵が上がる時、錠剤の上層（約28%）が割れて上杵の杵面に残り、やがて落ちて臼の横（盤の上）に残ります。本体は薄くなって排出されます。',
+        sticking: 'スティッキング：錠剤が上杵の杵面に張り付いて少し持ち上がり、外れて臼の中に落ちてから排出されます。'
+      };
+
+      function refreshSettings() {
+        var T = thicknessFromPressure(pending.pressure);
+        $('hud-thick').textContent = T.toFixed(1);
+        $('hud-press').textContent = pending.pressure;
+        $('hud-rpm').textContent = rpm;
+        $('spec-thick').innerHTML = T.toFixed(1) + ' <em>mm</em>';
+        $('spec-press').innerHTML = pending.pressure + ' <em>kN</em>';
+      }
+
+      $('press-slider').addEventListener('input', function (e) {
+        pending.pressure = parseFloat(e.target.value);
+        $('press-val').textContent = pending.pressure;
+        refreshSettings();
+      });
+      $('speed-slider').addEventListener('input', function (e) {
+        rpm = parseFloat(e.target.value);
+        $('speed-val').textContent = rpm;
+        refreshSettings();
+      });
+      Array.prototype.forEach.call(document.querySelectorAll('[data-state]'), function (btn) {
+        btn.addEventListener('click', function () {
+          pending.state = btn.getAttribute('data-state');
+          Array.prototype.forEach.call(document.querySelectorAll('[data-state]'), function (b) {
+            b.setAttribute('aria-pressed', String(b.getAttribute('data-state') === pending.state));
+          });
+          $('state-desc').textContent = STATE_DESC[pending.state];
+        });
+      });
+      $('btn-play').addEventListener('click', function () {
+        playing = !playing;
+        $('btn-play').textContent = playing ? '❚❚ 一時停止' : '▶ 再生';
+      });
+      $('btn-cut').addEventListener('click', function (e) {
+        var on = e.currentTarget.getAttribute('aria-pressed') !== 'true';
+        e.currentTarget.setAttribute('aria-pressed', String(on));
+        if (cut.plane) cut.plane.constant = on ? 1.5 : 10000;
+      });
+      refreshSettings();
+
+      /* ================================================================
+         three.js シーン
+         ================================================================ */
+      function showFallback() { $('fallback').style.display = 'grid'; }
+
+      if (typeof THREE === 'undefined' || typeof THREE.OrbitControls === 'undefined') {
+        showFallback();
+      } else {
+        try { initThree(); } catch (err) { showFallback(); }
+      }
+
+      function polar(r, aDeg) {
+        var a = aDeg * Math.PI / 180;
+        return new THREE.Vector3(r * Math.cos(a), 0, r * Math.sin(a));
+      }
+      function deg(rad) { return rad * 180 / Math.PI; }
+
+      function initThree() {
+        var stageEl = $('stage');
+        var renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.05;
+        renderer.outputEncoding = THREE.sRGBEncoding;
+        renderer.localClippingEnabled = true;
+        stageEl.insertBefore(renderer.domElement, stageEl.firstChild);
+
+        var scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x0c0f13);
+        scene.fog = new THREE.Fog(0x0c0f13, 280, 520);
+
+        /* 金属の映り込み用に、明暗のある小部屋シーンを PMREM 化して環境マップにする */
+        (function setEnvironment() {
+          var env = new THREE.Scene();
+          var geo = new THREE.BoxGeometry(1, 1, 1);
+          function panel(w, h, d, x, y, z, r, g, b) {
+            var m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial());
+            m.material.color.setRGB(r, g, b);
+            m.scale.set(w, h, d);
+            m.position.set(x, y, z);
+            env.add(m);
+          }
+          panel(24, 0.5, 24, 0, 14, 0, 14, 14, 14);
+          panel(10, 8, 0.5, -13, 6, 0, 3.2, 3.6, 4.2);
+          panel(10, 8, 0.5, 13, 6, 0, 4.4, 3.4, 2.4);
+          panel(16, 6, 0.5, 0, 5, -13, 2.2, 2.4, 2.8);
+          panel(16, 6, 0.5, 0, 5, 13, 1.1, 1.1, 1.2);
+          panel(24, 0.5, 24, 0, -6, 0, 0.35, 0.35, 0.38);
+          var pmrem = new THREE.PMREMGenerator(renderer);
+          scene.environment = pmrem.fromScene(env, 0.04).texture;
+          pmrem.dispose();
+        })();
+
+        var camera = new THREE.PerspectiveCamera(38, 1, 0.5, 900);
+        camera.position.set(66, 58, 84);
+
+        var controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.target.set(0, 20, 0);
+        applyControlSpec(controls, camera, renderer);
+        applyQueryParams({ press: 'press-slider' });
+        applyLiveParams({ press: 'press-slider' });
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.06;
+        controls.minDistance = 40;
+        controls.maxDistance = 280;
+        controls.maxPolarAngle = Math.PI * 0.52;
+
+        var key = new THREE.DirectionalLight(0xffffff, 1.6);
+        key.position.set(48, 84, 38);
+        key.castShadow = true;
+        key.shadow.mapSize.set(2048, 2048);
+        key.shadow.camera.left = -85; key.shadow.camera.right = 85;
+        key.shadow.camera.top = 85; key.shadow.camera.bottom = -85;
+        key.shadow.camera.far = 280;
+        key.shadow.bias = -0.0004;
+        scene.add(key);
+        scene.add(new THREE.HemisphereLight(0xbccbd8, 0x14161a, 0.35));
+        var rim = new THREE.DirectionalLight(0x9fb6cc, 0.5);
+        rim.position.set(-60, 36, -50);
+        scene.add(rim);
+
+        /* --- 断面クリッピング（盤・臼・ハウジング・フレームの手前を切り取る） --- */
+        var cutPlane = new THREE.Plane(new THREE.Vector3(0, 0, -1), 1.5);
+        cut.plane = cutPlane;
+        function cutMat(m) { m.clippingPlanes = [cutPlane]; return m; }
+
+        /* --- マテリアル --- */
+        var matPunch = new THREE.MeshStandardMaterial({ color: 0xd6dbe0, metalness: 1.0, roughness: 0.2, envMapIntensity: 1.15 });
+        var matDie   = cutMat(new THREE.MeshStandardMaterial({ color: 0x99a1a9, metalness: 1.0, roughness: 0.34, side: THREE.DoubleSide }));
+        var matTable = cutMat(new THREE.MeshStandardMaterial({ color: 0x767e87, metalness: 1.0, roughness: 0.42, side: THREE.DoubleSide }));
+        var matHouse = cutMat(new THREE.MeshStandardMaterial({ color: 0x49505a, metalness: 0.95, roughness: 0.55, side: THREE.DoubleSide }));
+        var matBase  = new THREE.MeshStandardMaterial({ color: 0x33383f, metalness: 0.9, roughness: 0.6 });
+        var matFrame = cutMat(new THREE.MeshStandardMaterial({ color: 0x5d646d, metalness: 0.95, roughness: 0.48, side: THREE.DoubleSide }));
+        var matBlade = new THREE.MeshStandardMaterial({ color: 0xb9c1c9, metalness: 1.0, roughness: 0.3 });
+        var matBed   = new THREE.MeshStandardMaterial({ color: 0x7fb2e0, metalness: 0, roughness: 1, side: THREE.DoubleSide, flatShading: true });
+        var matGold  = new THREE.MeshStandardMaterial({ color: 0xe8a33d, metalness: 0.4, roughness: 0.4, emissive: 0x694a12 });
+
+        var COL_POWDER = new THREE.Color(0x7fb2e0);
+        var COL_TAB_LO = new THREE.Color(0x74a9db);
+        var COL_TAB_HI = new THREE.Color(0x2e5c8f);
+
+        /* --- 地面と機械ベース（ドラム） --- */
+        var ground = new THREE.Mesh(
+          new THREE.CircleGeometry(210, 64),
+          new THREE.MeshStandardMaterial({ color: 0x111419, metalness: 0, roughness: 0.96 })
+        );
+        ground.rotation.x = -Math.PI / 2;
+        ground.receiveShadow = true;
+        scene.add(ground);
+
+        var drum = new THREE.Mesh(new THREE.CylinderGeometry(44, 45, 14, 96), matHouse);
+        drum.position.y = 7;
+        drum.castShadow = true; drum.receiveShadow = true;
+        scene.add(drum);
+
+        /* --- 中央マスト（静止） --- */
+        var mast = new THREE.Mesh(new THREE.CylinderGeometry(6.5, 6.5, 95, 40), matBase);
+        mast.position.y = 47.5;
+        mast.castShadow = true;
+        scene.add(mast);
+        var mastCap = new THREE.Mesh(new THREE.CylinderGeometry(9.5, 9.5, 3, 40), matHouse);
+        mastCap.position.y = 94;
+        scene.add(mastCap);
+
+        /* --- 杵の形状: IPT-B系プロファイル（半径, 杵面からの高さ）を LatheGeometry で --- */
+        var PUNCH_PROFILE = [
+          [0, 0], [5.6, 0], [6.25, 0.7], [6.25, 7], [6.25, 12], [8.2, 15],
+          [11.875, 19], [11.875, 48], [11, 52], [15.875, 56], [15.875, 66], [14.2, 68], [0, 68]
+        ];
+        var punchPts = PUNCH_PROFILE.map(function (pr) { return new THREE.Vector2(pr[0], pr[1]); });
+        var punchGeo = new THREE.LatheGeometry(punchPts, 48);
+        var upperGeo = punchGeo.clone(); upperGeo.scale(1, 0.62, 1);          // 上杵: 杵面が下、原点＝杵面
+        var lowerGeo = punchGeo.clone(); lowerGeo.rotateX(Math.PI); lowerGeo.scale(1, 0.18, 1);  // 下杵: 杵面が上、原点＝杵面
+
+        var N = 10;
+
+        /* --- 回転盤グループ（テーブル・臼リング・ボルト）: rotation.y = Theta で回す --- */
+        var tableGroup = new THREE.Group();
+        scene.add(tableGroup);
+        var tableDisc = new THREE.Mesh(new THREE.CylinderGeometry(46, 46, 8, 96), matTable);
+        tableDisc.position.y = 18;
+        tableDisc.castShadow = true; tableDisc.receiveShadow = true;
+        tableGroup.add(tableDisc);
+        var skirt = new THREE.Mesh(new THREE.CylinderGeometry(43.5, 43.5, 4, 96), matTable);
+        skirt.position.y = 12;
+        tableGroup.add(skirt);
+
+        var dieRingGeo = new THREE.LatheGeometry(
+          [[6.4, 0], [11, 0], [11, 6], [6.4, 6], [6.4, 0]].map(function (pr) { return new THREE.Vector2(pr[0], pr[1]); }), 48);
+        var boltGeo = new THREE.CylinderGeometry(1.6, 1.6, 1.2, 6);
+        for (var di = 0; di < N; di++) {
+          var phi = di / N * Math.PI * 2;
+          var ring = new THREE.Mesh(dieRingGeo, matDie);
+          ring.position.set(Math.cos(phi) * PITCH_R, 16, Math.sin(phi) * PITCH_R);
+          ring.castShadow = true; ring.receiveShadow = true;
+          tableGroup.add(ring);
+          var bphi = phi + Math.PI / N;
+          var bolt = new THREE.Mesh(boltGeo, matHouse);
+          bolt.position.set(Math.cos(bphi) * 41, 22.6, Math.sin(bphi) * 41);
+          tableGroup.add(bolt);
+        }
+
+        /* --- 上部タレット（回転・上杵のガイド盤） --- */
+        var turretGroup = new THREE.Group();
+        scene.add(turretGroup);
+        var turretDisc = new THREE.Mesh(new THREE.CylinderGeometry(40, 40, 6, 96), matHouse);
+        turretDisc.position.y = 73;
+        turretDisc.castShadow = true;
+        turretGroup.add(turretDisc);
+        var hub = new THREE.Mesh(new THREE.CylinderGeometry(10, 10, 10, 40), matBase);
+        hub.position.y = 79;
+        turretGroup.add(hub);
+        var bushGeo = new THREE.CylinderGeometry(8.5, 8.5, 9, 32);
+        for (var bi2 = 0; bi2 < N; bi2++) {
+          var bphi2 = bi2 / N * Math.PI * 2;
+          var bush = new THREE.Mesh(bushGeo, matDie);
+          bush.position.set(Math.cos(bphi2) * PITCH_R, 73, Math.sin(bphi2) * PITCH_R);
+          bush.castShadow = true;
+          turretGroup.add(bush);
+        }
+
+        /* --- 給粉フレーム（固定）: 世界角度 108°〜150° の区間を覆う --- */
+        var A1 = 108, A2 = 150;   // フレームの角度範囲（度）
+        var a1r = A1 * Math.PI / 180, a2r = A2 * Math.PI / 180;
+        // 円柱セクター: three の theta は worldAngle = 90° - theta に対応する
+        function arcWall(r, h, y, a1, a2) {
+          var s1 = a1 * Math.PI / 180, s2 = a2 * Math.PI / 180;
+          var g = new THREE.CylinderGeometry(r, r, h, 64, 1, true, Math.PI / 2 - s2, s2 - s1);
+          var m = new THREE.Mesh(g, matFrame);
+          m.position.y = y;
+          m.castShadow = true;
+          return m;
+        }
+        // 外壁 r=45: 手前（121°〜139°）は窓として開け、臼へ粉が落ちる様子と粉ベッドが見えるようにする
+        scene.add(arcWall(PITCH_R + 11, 10, 27, A1, 121));
+        scene.add(arcWall(PITCH_R + 11, 10, 27, 139, A2));
+        scene.add(arcWall(PITCH_R - 11, 10, 27, A1, A2));   // 内壁 r=23
+        // 上流側の端壁（150°）
+        var endWall = new THREE.Mesh(new THREE.BoxGeometry(22, 10, 1.6), matFrame);
+        var ewPos = polar(PITCH_R, A2); endWall.position.set(ewPos.x, 27, ewPos.z);
+        endWall.rotation.y = -a2r;
+        endWall.castShadow = true;
+        scene.add(endWall);
+        // フレーム内の粉のベッド（臼がこの下を通る間に充填される）
+        // 平らには整えず、うねりと臼の通り道の盛り上がりで凹凸を付ける
+        var bedGeo = new THREE.RingGeometry(PITCH_R - 10.5, PITCH_R + 10.5, 96, 6, -a2r, a2r - a1r);
+        (function roughenBed() {
+          var pos = bedGeo.attributes.position;
+          for (var vi = 0; vi < pos.count; vi++) {
+            var bx = pos.getX(vi), by = pos.getY(vi);
+            var br = Math.hypot(bx, by);
+            var ba = Math.atan2(by, bx);
+            var h = 0.34 * Math.sin(ba * 7 + br * 0.55)
+                  + 0.26 * Math.sin(ba * 13 - br * 1.15)
+                  + 0.16 * Math.sin(ba * 29 + br * 2.6);
+            var track = Math.exp(-Math.pow((br - PITCH_R) / 4.2, 2));   // 臼の通り道は粉が寄って少し高い
+            h += track * (0.35 + 0.3 * Math.sin(ba * 10 + 1.7));
+            pos.setZ(vi, h);
+          }
+          bedGeo.computeVertexNormals();
+        })();
+        var bed = new THREE.Mesh(bedGeo, matBed);
+        bed.rotation.x = -Math.PI / 2;
+        bed.position.y = DIE_TOP + HEAP + 0.1;
+        scene.add(bed);
+        // 後端の固定スクレーパー（108°）: 粉面を臼上面にすり切る刃
+        var scraperBlade = new THREE.Mesh(new THREE.BoxGeometry(22, 5.5, 1.4), matBlade);
+        var sbPos = polar(PITCH_R, A1); scraperBlade.position.set(sbPos.x, DIE_TOP + 2.75, sbPos.z);
+        scraperBlade.rotation.y = -a1r;
+        scraperBlade.castShadow = true;
+        scene.add(scraperBlade);
+        var scraperArm = new THREE.Mesh(new THREE.BoxGeometry(22, 1.6, 3.2), matFrame);
+        var saPos = polar(PITCH_R, A1); scraperArm.position.set(saPos.x, DIE_TOP + 8.6, saPos.z);
+        scraperArm.rotation.y = -a1r;
+        scene.add(scraperArm);
+        // すり切りで押し出される余分な粉の小さな山（スクレーパーのすぐ先）
+        var moundMesh = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14),
+          new THREE.MeshStandardMaterial({ color: 0x7fb2e0, metalness: 0, roughness: 1 }));
+        var mdPos = polar(PITCH_R, 105.5); moundMesh.position.set(mdPos.x, DIE_TOP + 0.15, mdPos.z);
+        scene.add(moundMesh);
+        // スクレーパーの手前に押し寄せて溜まる粉の盛り上がり（刃に当たってできる山）
+        var ridgeMesh = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), matBed);
+        var rgPos = polar(PITCH_R, 112);
+        ridgeMesh.position.set(rgPos.x, DIE_TOP + HEAP - 0.8, rgPos.z);
+        ridgeMesh.rotation.y = -112 * Math.PI / 180;
+        ridgeMesh.scale.set(6.5, 1.9, 4.2);
+        scene.add(ridgeMesh);
+
+        /* --- ホッパー（固定・回転盤の外側） ---
+           粉は真上からではなく盤の外側から入る: ホッパーは盤の半径の外に置き、
+           シュートが斜めに内側へ下って、給粉フレームの外壁を越えた所で粉を落とす */
+        var hopperGroup = new THREE.Group();
+        var hopA = 138;
+        var ha = hopA * Math.PI / 180;
+        var postPos = polar(64, hopA);
+        var post = new THREE.Mesh(new THREE.BoxGeometry(4, 58, 4), matHouse);
+        post.position.set(postPos.x, 29, postPos.z);
+        post.castShadow = true;
+        hopperGroup.add(post);
+        var armPos = polar(61, hopA);
+        var hopArm = new THREE.Mesh(new THREE.BoxGeometry(14, 3, 4), matHouse);
+        hopArm.position.set(armPos.x, 53, armPos.z);
+        hopArm.rotation.y = -ha;
+        hopperGroup.add(hopArm);
+        var hopPos = polar(58, hopA);
+        var hopCone = new THREE.Mesh(new THREE.CylinderGeometry(9.5, 3.6, 10, 40), matFrame);
+        hopCone.position.set(hopPos.x, 44, hopPos.z);
+        hopCone.castShadow = true;
+        hopperGroup.add(hopCone);
+        var hopTop = new THREE.Mesh(new THREE.CylinderGeometry(9.5, 9.5, 5, 40), matFrame);
+        hopTop.position.set(hopPos.x, 51.5, hopPos.z);
+        hopTop.castShadow = true;
+        hopperGroup.add(hopTop);
+        var hopPowder = new THREE.Mesh(new THREE.CircleGeometry(8.6, 36), matBed);
+        hopPowder.rotation.x = -Math.PI / 2;
+        hopPowder.position.set(hopPos.x, 53.6, hopPos.z);
+        hopperGroup.add(hopPowder);
+        var outlet = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 3.6, 3.5, 28), matFrame);
+        outlet.position.set(hopPos.x, 37.2, hopPos.z);
+        hopperGroup.add(outlet);
+        // 斜めシュート: 外側（高）→内側（低）。内側の端は外壁（r=45・上端 y=32）を越える高さを通る
+        var chuteGroup = new THREE.Group();
+        var chMid = polar(51.65, hopA);
+        chuteGroup.position.set(chMid.x, 35.85, chMid.z);
+        chuteGroup.rotation.y = -ha;
+        var chTilt = new THREE.Group();
+        chTilt.rotation.z = 0.346;
+        chuteGroup.add(chTilt);
+        var chPlate = new THREE.Mesh(new THREE.BoxGeometry(15.5, 1.2, 9), matFrame);
+        chPlate.castShadow = true;
+        chTilt.add(chPlate);
+        var chRailGeo = new THREE.BoxGeometry(15.5, 2.4, 0.9);
+        var chRailL = new THREE.Mesh(chRailGeo, matFrame); chRailL.position.set(0, 1.1, 4.5); chTilt.add(chRailL);
+        var chRailR = new THREE.Mesh(chRailGeo, matFrame); chRailR.position.set(0, 1.1, -4.5); chTilt.add(chRailR);
+        hopperGroup.add(chuteGroup);
+        scene.add(hopperGroup);
+
+        /* --- 圧力ロール（固定・圧縮ゾーン α=60° の上） --- */
+        var rollGroup = new THREE.Group();
+        var rollPos = polar(PITCH_R, 60);
+        rollGroup.position.set(rollPos.x, 0, rollPos.z);
+        rollGroup.rotation.y = -60 * Math.PI / 180;
+        var rollGeo = new THREE.CylinderGeometry(12, 12, 11, 48);
+        rollGeo.rotateX(Math.PI / 2);
+        var roll = new THREE.Mesh(rollGeo, matPunch);
+        roll.position.y = 88;
+        roll.castShadow = true;
+        rollGroup.add(roll);
+        var axleGeo = new THREE.CylinderGeometry(3, 3, 22, 20);
+        axleGeo.rotateX(Math.PI / 2);
+        var axle = new THREE.Mesh(axleGeo, matHouse);
+        axle.position.y = 88;
+        rollGroup.add(axle);
+        var hanger = new THREE.Mesh(new THREE.BoxGeometry(3, 7, 8), matHouse);
+        hanger.position.y = 91.5;
+        rollGroup.add(hanger);
+        scene.add(rollGroup);
+        var gantry = new THREE.Mesh(new THREE.BoxGeometry(38, 3, 6), matHouse);
+        var gtPos = polar(17, 60); gantry.position.set(gtPos.x, 94.5, gtPos.z);
+        gantry.rotation.y = -60 * Math.PI / 180;
+        gantry.castShadow = true;
+        scene.add(gantry);
+
+        /* --- テイクオフガイド（固定の斜めガイド板） ---
+           回転で運ばれてきた錠剤が面に当たって、外周へ滑っていく。
+           形状は運動学側の GUIDE 定数から作る（錠剤中心は常に面から半径ぶん離れる） */
+        var guideGroup = new THREE.Group();
+        var gLen = GUIDE_S1 - GUIDE_S0, gMidS = (GUIDE_S0 + GUIDE_S1) / 2;
+        var gCx = GUIDE.p0x + GUIDE.dx * gMidS - GUIDE.nx * (GUIDE_THICK / 2);
+        var gCz = GUIDE.p0z + GUIDE.dz * gMidS - GUIDE.nz * (GUIDE_THICK / 2);
+        var guide = new THREE.Mesh(new THREE.BoxGeometry(gLen, 7, GUIDE_THICK), matBlade);
+        guide.position.set(gCx, DIE_TOP + 3.8, gCz);
+        guide.rotation.y = Math.atan2(-GUIDE.dz, GUIDE.dx);
+        guide.castShadow = true;
+        guideGroup.add(guide);
+        var legX = GUIDE.p0x + GUIDE.dx * (GUIDE_S1 - 1) - GUIDE.nx * (GUIDE_THICK / 2);
+        var legZ = GUIDE.p0z + GUIDE.dz * (GUIDE_S1 - 1) - GUIDE.nz * (GUIDE_THICK / 2);
+        var leg = new THREE.Mesh(new THREE.BoxGeometry(3, DIE_TOP + 0.3, 3), matHouse);
+        leg.position.set(legX, (DIE_TOP + 0.3) / 2, legZ);
+        leg.castShadow = true;
+        guideGroup.add(leg);
+        scene.add(guideGroup);
+
+        /* --- 排出シュート（ガイドの先・盤の外） ---
+           位置は錠剤の実際の落下軌跡に合わせる。錠剤は世界角 -28.4° で盤の縁を離れ、
+           半径58まで滑りながら落ちて -46° あたりで消える（運動学側 GUIDE / psiRel 参照）。
+           その落下の真下に口が来るよう、中心角 -35°・口の内端は半径約52 / 高さ約17.6 に置く。
+           （旧配置 -49° では、錠剤が見えている間の落下の 26% しかシュートの上に無かった） */
+        var chuteGroup = new THREE.Group();
+        var chPos = polar(56, -35);
+        chuteGroup.position.set(chPos.x, 0, chPos.z);
+        chuteGroup.rotation.y = 35 * Math.PI / 180;
+        var tiltGroup = new THREE.Group();
+        tiltGroup.rotation.z = -0.42;
+        chuteGroup.add(tiltGroup);
+        var ramp = new THREE.Mesh(new THREE.BoxGeometry(22, 1.8, 15), matFrame);
+        ramp.position.y = 13.5;
+        ramp.castShadow = true; ramp.receiveShadow = true;
+        tiltGroup.add(ramp);
+        var railGeo = new THREE.BoxGeometry(22, 3.4, 1.2);
+        var railL = new THREE.Mesh(railGeo, matFrame); railL.position.set(0, 15.1, 7.4); tiltGroup.add(railL);
+        var railR = new THREE.Mesh(railGeo, matFrame); railR.position.set(0, 15.1, -7.4); tiltGroup.add(railR);
+        scene.add(chuteGroup);
+        var binPos = polar(73, -35);
+        var bin = new THREE.Mesh(new THREE.BoxGeometry(17, 12, 17), matHouse);
+        bin.position.set(binPos.x, 6, binPos.z);
+        bin.castShadow = true; bin.receiveShadow = true;
+        scene.add(bin);
+
+        /* --- 工程ゾーンのラベル --- */
+        function makeLabel(text) {
+          var cv = document.createElement('canvas');
+          cv.width = 512; cv.height = 112;
+          var ctx = cv.getContext('2d');
+          ctx.fillStyle = 'rgba(10, 14, 19, 0.62)';
+          ctx.beginPath();
+          var r = 26, w = cv.width, h = cv.height;
+          ctx.moveTo(r, 4); ctx.lineTo(w - r, 4); ctx.quadraticCurveTo(w - 4, 4, w - 4, r);
+          ctx.lineTo(w - 4, h - r); ctx.quadraticCurveTo(w - 4, h - 4, w - r, h - 4);
+          ctx.lineTo(r, h - 4); ctx.quadraticCurveTo(4, h - 4, 4, h - r);
+          ctx.lineTo(4, r); ctx.quadraticCurveTo(4, 4, r, 4);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(232, 163, 61, 0.75)';
+          ctx.lineWidth = 3;
+          ctx.stroke();
+          ctx.fillStyle = '#e8ecf1';
+          ctx.font = '700 52px "Noto Sans JP", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(text, w / 2, h / 2 + 3);
+          var tex = new THREE.CanvasTexture(cv);
+          tex.encoding = THREE.sRGBEncoding;
+          var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+          sp.scale.set(32, 7, 1);
+          return sp;
+        }
+        function addLabel(text, r, aDeg, y) {
+          var p = polar(r, aDeg);
+          var sp = makeLabel(text);
+          sp.position.set(p.x, y, p.z);
+          scene.add(sp);
+        }
+        addLabel('給粉・すり切り', 66, 129, 33);
+        addLabel('圧縮', 66, 60, 38);
+        addLabel('排出・テイクオフ', 70, -30, 31);
+
+        /* --- 各ステーション（世界座標に毎フレーム配置するグループ） ---
+           ローカル +x が外向き（半径方向）、+z が進行方向になるよう rotation.y = -alpha とする */
+        var colGeo = new THREE.CylinderGeometry(6.0, 6.0, 1, 40);
+        colGeo.translate(0, 0.5, 0);   // 原点を底面に
+        var stations = [];
+        for (var si = 0; si < N; si++) {
+          var grp = new THREE.Group();
+          scene.add(grp);
+          var up = new THREE.Mesh(upperGeo, matPunch);
+          up.castShadow = true;
+          grp.add(up);
+          var lo = new THREE.Mesh(lowerGeo, matPunch);
+          lo.castShadow = true;
+          grp.add(lo);
+          var matCol = new THREE.MeshStandardMaterial({ color: 0x7fb2e0, metalness: 0, roughness: 0.95, transparent: true });
+          var colMesh = new THREE.Mesh(colGeo, matCol);
+          colMesh.castShadow = true;
+          grp.add(colMesh);
+          var matCapS = new THREE.MeshStandardMaterial({ color: 0x7fb2e0, metalness: 0, roughness: 0.95, transparent: true });
+          var capMesh = new THREE.Mesh(colGeo, matCapS);
+          capMesh.castShadow = true;
+          capMesh.visible = false;
+          grp.add(capMesh);
+          var marker = null;
+          if (si === 0) {
+            var mkGeo = new THREE.TorusGeometry(12.5, 0.55, 10, 48);
+            mkGeo.rotateX(Math.PI / 2);
+            marker = new THREE.Mesh(mkGeo, matGold);
+            marker.position.y = DIE_TOP + 0.4;
+            grp.add(marker);
+          }
+          stations.push({
+            phi: si / N * Math.PI * 2,
+            group: grp, upper: up, lower: lo,
+            colMesh: colMesh, matCol: matCol, capMesh: capMesh, matCap: matCapS,
+            pr: { T: thicknessFromPressure(pending.pressure), state: pending.state, pressure: pending.pressure },
+            psiPrev: 0, psi: 0, kin: null
+          });
+        }
+
+        /* --- 粉パーティクル ---
+           A: 給粉フレームの下を通る臼へ落ちる流れ（臼に追従する）
+           B: ホッパーからフレームへ注ぐ流れ（固定点） */
+        function makePoints(count, size) {
+          var pos = new Float32Array(count * 3);
+          for (var i = 0; i < count; i++) { pos[i * 3 + 1] = -999; }
+          var g = new THREE.BufferGeometry();
+          g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+          var p = new THREE.Points(g, new THREE.PointsMaterial({
+            color: 0x8fbae6, size: size, sizeAttenuation: true, transparent: true, opacity: 0.9
+          }));
+          p.frustumCulled = false;
+          scene.add(p);
+          return { points: p, geo: g, pos: pos };
+        }
+        var PA_COUNT = 460;
+        var streamA = makePoints(PA_COUNT, 1.15);
+        var partsA = [];
+        for (var pai = 0; pai < PA_COUNT; pai++) {
+          partsA.push({ st: -1, ox: 0, oz: 0, y: -999, speed: 22,
+                        mode: 0, vx: 0, vz: 0, vy: 0, rest: 0, spill: false, landY: 0 });
+        }
+        /* 粉はきれいに注がない: 狙いはばらけ、一部は臼の外（盤の上）にこぼれ、
+           粉面に当たると跳ねてから落ち着く */
+        function respawnA(p) {
+          var cands = [];
+          for (var i = 0; i < N; i++) {
+            if (stations[i].psi > 0.01 && stations[i].psi < 0.11) cands.push(i);
+          }
+          if (!cands.length) { p.st = -1; p.y = -999; p.mode = 0; return; }
+          p.st = cands[Math.floor(Math.random() * cands.length)];
+          p.mode = 0; p.vx = 0; p.vz = 0; p.vy = 0; p.rest = 0;
+          p.spill = Math.random() < 0.22;
+          var rr, ra = Math.random() * Math.PI * 2;
+          if (p.spill) {
+            rr = 6.6 + Math.random() * 3.4;                 // 臼の外へこぼれる分
+            p.landY = DIE_TOP + HEAP - 0.1;   // 粉床の凹凸の中ほどに着地させる
+          } else {
+            rr = Math.sqrt(Math.random()) * 5.4;            // 臼の中（縁ぎりぎりまで広げる）
+          }
+          p.ox = Math.cos(ra) * rr + (Math.random() - 0.5) * 0.9;
+          p.oz = Math.sin(ra) * rr + (Math.random() - 0.5) * 0.9;
+          p.y = 30.5 + Math.random() * 4;
+          p.speed = 19 + Math.random() * 17;
+        }
+        var PB_COUNT = 150;
+        var streamB = makePoints(PB_COUNT, 1.05);
+        var partsB = [];
+        for (var pbi = 0; pbi < PB_COUNT; pbi++) {
+          partsB.push({ x: 0, z: 0, y: -999, mode: 0, vy: 0, speed: 20 + Math.random() * 16 });
+        }
+        /* ホッパー出口（盤の外側・高所）からシュートの斜面に沿って滑り、
+           フレームの外壁を越えた所で真下に落ちる、2段の経路。
+           出口での広がりと速さにばらつきを持たせ、落ちた先でも少し跳ねる */
+        function respawnB(p) {
+          var a = ha + (Math.random() - 0.5) * 0.11;
+          var r0 = 56.8 + Math.random() * 1.9;
+          p.x = Math.cos(a) * r0;
+          p.z = Math.sin(a) * r0;
+          p.y = 34.4 + (r0 - 44.6) * (5 / 13.9) + 0.15 + Math.random() * 0.8;
+          p.mode = 1;
+          p.vy = 0;
+        }
+
+        /* --- パーティクル C: すり切りで刃の先へ押し出される粉 ---
+           臼がスクレーパー（108°）を通過するたびにバーストし、
+           進行方向へ押し出されて盤の上に落ち、しばらく残る */
+        var PC_COUNT = 130;
+        var streamC = makePoints(PC_COUNT, 1.0);
+        var partsC = [];
+        for (var pci = 0; pci < PC_COUNT; pci++) {
+          partsC.push({ x: 0, z: 0, y: -999, vx: 0, vy: 0, vz: 0, mode: 0, rest: 0 });
+        }
+        var scrapeBurst = 0;
+        function spawnC(p) {
+          var a = (A1 + (Math.random() - 0.5) * 3.2) * Math.PI / 180;
+          var r = PITCH_R + (Math.random() - 0.5) * 13;
+          p.x = Math.cos(a) * r;
+          p.z = Math.sin(a) * r;
+          p.y = DIE_TOP + 0.3 + Math.random() * HEAP;
+          var sp = 4 + Math.random() * 7;                     // 進行方向（角度が減る向き）へ
+          p.vx = Math.sin(a) * sp + Math.cos(a) * Math.random() * 2.5;
+          p.vz = -Math.cos(a) * sp + Math.sin(a) * Math.random() * 2.5;
+          p.vy = 0.5 + Math.random() * 1.8;
+          p.mode = 1;
+        }
+
+        /* --- リサイズ --- */
+        function resize() {
+          var w = stageEl.clientWidth, h = stageEl.clientHeight;
+          if (!w || !h) return;
+          renderer.setSize(w, h);
+          camera.aspect = w / h;
+          camera.updateProjectionMatrix();
+        }
+        if (typeof ResizeObserver !== 'undefined') new ResizeObserver(resize).observe(stageEl);
+        window.addEventListener('resize', resize);
+        resize();
+
+        /* --- 描画ループ --- */
+        var Theta = 0, lastNow = performance.now();
+        var tmpCol = new THREE.Color();
+        var lastPhaseId = '';
+        function frame(now) {
+          requestAnimationFrame(frame);
+          var dt = Math.min((now - lastNow) / 1000, 0.05);
+          lastNow = now;
+          if (playing) Theta += rpm * Math.PI * 2 / 60 * dt;
+
+          tableGroup.rotation.y = Theta;
+          turretGroup.rotation.y = Theta;
+          roll.rotation.z -= rpm * Math.PI * 2 / 60 * dt * 2.8;
+
+          var i, st, alpha, psi, kin;
+          for (i = 0; i < N; i++) {
+            st = stations[i];
+            alpha = st.phi - Theta;
+            psi = wrap01((A0 - alpha) / (Math.PI * 2));
+            if (psi < st.psiPrev - 0.5) {   /* 給粉ゾーンに入った: 設定をこの臼へ反映 */
+              st.pr = { T: thicknessFromPressure(pending.pressure), state: pending.state, pressure: pending.pressure };
+            }
+            if (st.psiPrev < 0.117 && psi >= 0.117) scrapeBurst += 22;   /* 臼が刃を通過: 切り取られた粉が押し出される */
+            st.psiPrev = psi;
+            st.psi = psi;
+            kin = stationKinematics(psi, st.pr);
+            st.kin = kin;
+
+            st.group.position.set(Math.cos(alpha) * PITCH_R, 0, Math.sin(alpha) * PITCH_R);
+            st.group.rotation.y = -alpha;
+            st.upper.position.y = kin.upperY;
+            st.lower.position.y = kin.lowerY;
+
+            st.colMesh.visible = kin.col.visible;
+            if (kin.col.visible) {
+              st.colMesh.position.set(kin.col.radial, kin.col.bottom + kin.col.yOff, 0);
+              st.colMesh.scale.set(1, Math.max(kin.col.h, 0.001), 1);
+              st.colMesh.rotation.z = kin.col.tilt;
+              st.matCol.opacity = kin.col.opacity;
+              var pn = (st.pr.pressure - 4) / 20;
+              tmpCol.copy(COL_TAB_LO).lerp(COL_TAB_HI, pn);
+              st.matCol.color.copy(COL_POWDER).lerp(tmpCol, kin.col.compact);
+              st.matCol.roughness = lerp(0.95, lerp(0.72, 0.3, pn), kin.col.compact);
+            }
+            st.capMesh.visible = kin.cap.visible;
+            if (kin.cap.visible) {
+              st.capMesh.position.set(kin.cap.radial, kin.cap.bottom, 0);
+              st.capMesh.scale.set(1, Math.max(kin.cap.h, 0.001), 1);
+              st.matCap.opacity = kin.cap.opacity;
+              st.matCap.color.copy(st.matCol.color);
+              st.matCap.roughness = st.matCol.roughness;
+            }
+          }
+
+          /* 追跡中の臼（ステーション0）の HUD */
+          var st0 = stations[0];
+          $('cyclebar-fill').style.transform = 'scaleX(' + st0.psi + ')';
+          if (st0.kin.phase.id !== lastPhaseId) {
+            lastPhaseId = st0.kin.phase.id;
+            $('hud-phase').textContent = st0.kin.phase.name;
+            var idx = PHASES.indexOf(st0.kin.phase);
+            stepEls.forEach(function (el, j) {
+              el.classList.toggle('on', j === idx);
+              el.classList.toggle('done', j < idx);
+            });
+          }
+
+          /* すり切りの粉の山: 臼が刃を通過するたびに少し盛り上がる */
+          var pulse = 0.5 + 0.5 * Math.sin(Theta * N);
+          moundMesh.scale.set(3.6 + 0.8 * pulse, 0.85 + 0.3 * pulse, 3.0 + 0.6 * pulse);
+          ridgeMesh.scale.set(6.5 + 0.3 * pulse, 1.9 + 0.35 * pulse, 4.2 + 0.2 * pulse);
+
+          /* パーティクル A（臼へ）: 落下 → 跳ね → 粉の上に乗って運ばれる */
+          var arrA = streamA.pos;
+          for (i = 0; i < PA_COUNT; i++) {
+            var pa2 = partsA[i];
+            if (playing) {
+              if (pa2.st < 0) { if (Math.random() < 0.3) respawnA(pa2); }
+              else {
+                var stIdx = pa2.st;
+                var stA2 = stations[stIdx];
+                var surfY = pa2.spill ? pa2.landY
+                  : (stA2.kin ? (DIE_TOP - stA2.pr.T * 2.3) + stA2.kin.col.h : DIE_TOP);
+                if (pa2.mode === 0) {                       /* 落下中 */
+                  pa2.y -= pa2.speed * dt;
+                  if (pa2.y <= surfY + 0.15) {
+                    pa2.y = surfY + 0.15;
+                    if (!pa2.spill && Math.random() < 0.38) {   /* 粉面で跳ねる */
+                      pa2.mode = 1;
+                      pa2.vy = 2.5 + Math.random() * 4.5;
+                      pa2.vx = (Math.random() - 0.5) * 5;
+                      pa2.vz = (Math.random() - 0.5) * 5;
+                    } else {
+                      pa2.mode = 2;
+                      pa2.rest = pa2.spill ? 0.5 + Math.random() * 1.3 : 0.1 + Math.random() * 0.35;
+                    }
+                  }
+                } else if (pa2.mode === 1) {                /* 跳ね */
+                  pa2.vy -= 34 * dt;
+                  pa2.y += pa2.vy * dt;
+                  pa2.ox += pa2.vx * dt;
+                  pa2.oz += pa2.vz * dt;
+                  if (pa2.y <= surfY + 0.12 && pa2.vy < 0) {
+                    pa2.y = surfY + 0.12;
+                    pa2.mode = 2;
+                    pa2.rest = 0.08 + Math.random() * 0.3;
+                  }
+                } else {                                    /* 粉の上に乗っている */
+                  pa2.rest -= dt;
+                  if (!pa2.spill) pa2.y = surfY + 0.15;     /* 粉面の上昇に付いていく */
+                  if (pa2.rest <= 0) respawnA(pa2);
+                }
+                if (pa2.st === stIdx && stA2.psi > 0.15) respawnA(pa2);
+              }
+            }
+            if (pa2.st < 0) { arrA[i * 3 + 1] = -999; continue; }
+            var stB = stations[pa2.st];
+            var aB = stB.phi - Theta;
+            var ca = Math.cos(aB), sa = Math.sin(aB);
+            arrA[i * 3]     = ca * PITCH_R + pa2.ox * ca - pa2.oz * sa;
+            arrA[i * 3 + 1] = pa2.y;
+            arrA[i * 3 + 2] = sa * PITCH_R + pa2.ox * sa + pa2.oz * ca;
+          }
+          streamA.geo.attributes.position.needsUpdate = true;
+          streamA.points.visible = playing;
+
+          /* パーティクル B（ホッパー出口 → シュートを斜めに → フレーム内へ落下 → 小さく跳ねる） */
+          var arrB = streamB.pos;
+          for (i = 0; i < PB_COUNT; i++) {
+            var pb2 = partsB[i];
+            if (playing) {
+              if (pb2.mode === 0) { if (Math.random() < 0.3) respawnB(pb2); }
+              else if (pb2.mode === 1) {
+                pb2.x += -Math.cos(ha) * 0.941 * pb2.speed * dt;
+                pb2.z += -Math.sin(ha) * 0.941 * pb2.speed * dt;
+                pb2.y -= 0.339 * pb2.speed * dt;
+                if (Math.sqrt(pb2.x * pb2.x + pb2.z * pb2.z) <= 44.6) pb2.mode = 2;
+              } else if (pb2.mode === 2) {
+                pb2.y -= (24 + pb2.speed * 0.3) * dt;
+                if (pb2.y <= DIE_TOP + HEAP + 0.3) {
+                  if (Math.random() < 0.3) {          /* 粉床で小さく跳ねる */
+                    pb2.mode = 3;
+                    pb2.vy = 2 + Math.random() * 3.5;
+                    pb2.y = DIE_TOP + HEAP + 0.3;
+                  } else pb2.mode = 0;
+                }
+              } else {
+                pb2.vy -= 34 * dt;
+                pb2.y += pb2.vy * dt;
+                pb2.x += -Math.cos(ha) * 3 * dt;
+                pb2.z += -Math.sin(ha) * 3 * dt;
+                if (pb2.y <= DIE_TOP + HEAP + 0.3 && pb2.vy < 0) pb2.mode = 0;
+              }
+            }
+            arrB[i * 3] = pb2.x;
+            arrB[i * 3 + 1] = pb2.mode === 0 ? -999 : pb2.y;
+            arrB[i * 3 + 2] = pb2.z;
+          }
+          streamB.geo.attributes.position.needsUpdate = true;
+          streamB.points.visible = playing;
+
+          /* パーティクル C（すり切りで押し出される粉） */
+          if (scrapeBurst > PC_COUNT) scrapeBurst = PC_COUNT;
+          var arrC = streamC.pos;
+          for (i = 0; i < PC_COUNT; i++) {
+            var pc2 = partsC[i];
+            if (playing) {
+              if (pc2.mode === 0) {
+                if (scrapeBurst > 0) { spawnC(pc2); scrapeBurst--; }
+              } else if (pc2.mode === 1) {
+                pc2.vy -= 30 * dt;
+                pc2.x += pc2.vx * dt;
+                pc2.y += pc2.vy * dt;
+                pc2.z += pc2.vz * dt;
+                var rrC = Math.sqrt(pc2.x * pc2.x + pc2.z * pc2.z);
+                if (rrC <= 46.5 && pc2.y <= DIE_TOP + 0.25) {   /* 盤の上に落ちて残る */
+                  pc2.y = DIE_TOP + 0.25;
+                  pc2.mode = 2;
+                  pc2.rest = 1.2 + Math.random() * 2.6;
+                } else if (pc2.y < 3) pc2.mode = 0;             /* 盤の外へ落ちていった */
+              } else {
+                pc2.rest -= dt;
+                if (pc2.rest <= 0) pc2.mode = 0;
+              }
+            }
+            arrC[i * 3] = pc2.x;
+            arrC[i * 3 + 1] = pc2.mode === 0 ? -999 : pc2.y;
+            arrC[i * 3 + 2] = pc2.z;
+          }
+          streamC.geo.attributes.position.needsUpdate = true;
+          streamC.points.visible = playing;
+
+          controls.update();
+          renderer.render(scene, camera);
+        }
+        requestAnimationFrame(frame);
+      }
+      })();
+    </script>
+  </body>
+</html>

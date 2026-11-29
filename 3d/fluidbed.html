@@ -1,0 +1,964 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <title>造粒ステージ3D試作（流動層ワンポット）</title>
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+      * { box-sizing: border-box; }
+      :root{
+        --bg:#0b1220; --panel:#131e33; --panel2:#0f1830; --line:#26354f;
+        --ink:#e8eef7; --sub:#9db1c9; --faint:#6d82a0;
+        --accent:#f0a63c; --blue:#7fb2e0; --wet:#2f6fd0;
+        --good:#4cc38a; --warn:#f5c542; --bad:#f26d6d;
+      }
+      html,body{ height:100%; }
+      body{
+        margin:0; background:var(--bg); color:var(--ink);
+        font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif;
+        -webkit-font-smoothing:antialiased;
+      }
+      header{
+        padding:14px 20px 10px; display:flex; flex-wrap:wrap; gap:8px 16px; align-items:baseline;
+        border-bottom:1px solid var(--line);
+      }
+      header h1{ font-size:20px; margin:0; letter-spacing:.02em; }
+      header .tag{
+        background:var(--accent); color:#22160a; font-weight:700; font-size:12px;
+        padding:3px 10px; border-radius:999px;
+      }
+      header p{ margin:0; color:var(--sub); font-size:13px; flex-basis:100%; line-height:1.7; }
+      header p b{ color:var(--ink); }
+      .layout{
+        display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:0;
+        height:calc(100dvh - 118px); min-height:480px;
+      }
+      .stage{ position:relative; min-width:0; background:radial-gradient(120% 90% at 50% 20%, #16263f 0%, #0b1220 70%); }
+      #view{ position:absolute; inset:0; }
+      #view canvas{ display:block; }
+      .state-badge{
+        position:absolute; left:16px; top:14px; z-index:5;
+        background:rgba(10,17,30,.82); border:1px solid var(--line); border-radius:10px;
+        padding:10px 14px; max-width:min(430px, calc(100% - 32px));
+      }
+      .state-badge .cap{ font-size:11px; color:var(--faint); letter-spacing:.08em; }
+      .state-badge .state{ font-size:22px; font-weight:700; margin-top:2px; }
+      .state-badge .hint{ font-size:12px; color:var(--sub); margin-top:3px; line-height:1.6; }
+      .state-badge.warn{ border-color:var(--warn); }
+      .state-badge.bad{ border-color:var(--bad); }
+      .state-badge.bad .state{ color:var(--bad); }
+      .state-badge.warn .state{ color:var(--warn); }
+      .state-badge.good .state{ color:var(--good); }
+      .legend{
+        position:absolute; left:16px; bottom:14px; z-index:5; display:flex; flex-wrap:wrap; gap:6px 14px;
+        background:rgba(10,17,30,.75); border:1px solid var(--line); border-radius:8px; padding:8px 12px;
+        font-size:12px; color:var(--sub);
+      }
+      .legend span{ display:inline-flex; align-items:center; gap:6px; }
+      .dot{ width:12px; height:12px; border-radius:50%; display:inline-block; }
+      .dot.dry{ background:#e9f3fd; border:1px solid #5b7ea6; } .dot.wet{ background:#0b2d66; border:1px solid #2c5aa8; }
+      .dot.lump{ background:#061c40; border-radius:3px; width:14px; height:14px; }
+      .panel{
+        border-left:1px solid var(--line); background:var(--panel2);
+        overflow-y:auto; padding:14px 16px 20px;
+      }
+      .panel h2{
+        font-size:12px; letter-spacing:.14em; color:var(--faint); margin:16px 0 10px;
+        display:flex; align-items:center; gap:8px;
+      }
+      .panel h2:first-child{ margin-top:2px; }
+      .panel h2::after{ content:""; flex:1; height:1px; background:var(--line); }
+      .ctl{ background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px 14px 10px; margin-bottom:10px; }
+      .ctl .row{ display:flex; justify-content:space-between; align-items:baseline; }
+      .ctl label{ font-size:14px; font-weight:700; }
+      .ctl .val{ font-size:20px; font-weight:700; color:var(--accent); font-variant-numeric:tabular-nums; }
+      .ctl .val small{ font-size:12px; color:var(--sub); font-weight:400; }
+      .ctl input[type=range]{ width:100%; margin:8px 0 4px; accent-color:var(--accent); height:32px; }
+      .ctl .desc{ font-size:12px; color:var(--sub); line-height:1.6; }
+      .presets{ display:flex; flex-wrap:wrap; gap:8px; }
+      .presets button, .reset-btn{
+        background:#1b2a44; color:var(--ink); border:1px solid var(--line); border-radius:8px;
+        padding:8px 12px; font-size:13px; cursor:pointer; min-height:36px;
+      }
+      .presets button:hover, .reset-btn:hover{ border-color:var(--accent); }
+      .reset-btn{ width:100%; margin-top:8px; }
+      .outs{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+      .out{ background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
+      .out .cap{ font-size:11px; color:var(--faint); }
+      .out .num{ font-size:24px; font-weight:700; font-variant-numeric:tabular-nums; margin-top:2px; }
+      .out .num small{ font-size:12px; color:var(--sub); font-weight:400; }
+      .bar{ height:6px; background:#0a1120; border-radius:3px; margin-top:8px; overflow:hidden; }
+      .bar i{ display:block; height:100%; border-radius:3px; transition:width .25s; }
+      #chart{ width:100%; height:86px; background:var(--panel); border:1px solid var(--line); border-radius:10px; }
+      .chart-cap{ font-size:11px; color:var(--faint); margin-top:6px; line-height:1.6; }
+      .chart-cap .m{ color:#5ea0e8; } .chart-cap .d{ color:var(--accent); }
+      .note{ font-size:12px; color:var(--sub); line-height:1.7; margin-top:12px; }
+      #nogl{
+        display:none; position:absolute; inset:0; z-index:9; place-items:center; text-align:center;
+        color:var(--sub); font-size:14px; line-height:1.8; padding:24px;
+      }
+      @media (max-width: 900px){
+        .layout{ grid-template-columns:1fr; height:auto; }
+        .stage{ height:62dvh; min-height:380px; }
+        .panel{ border-left:none; border-top:1px solid var(--line); overflow:visible; }
+        header h1{ font-size:17px; }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>造粒ステージ3D試作</h1>
+      <span class="tag">流動層ワンポット造粒</span>
+      <p>錠剤づくりゲームへ three.js を導入する試作・第2弾です。透明チャンバーの中で粉が風で舞い（流動化）、側面から差し込んだスプレーガンの結合液で湿って色が濃くなり、くっついて粒が育ち、乾燥で色が戻る一連の流れを再現しました。<b>PCでの閲覧がおすすめです。</b>スライダーを動かすと、その場で絵が変わります。</p>
+    </header>
+
+    <div class="layout">
+      <section class="stage">
+        <div id="view"></div>
+        <div class="state-badge" id="badge">
+          <div class="cap">いま起きていること</div>
+          <div class="state" id="stateText">流動中</div>
+          <div class="hint" id="stateHint"></div>
+        </div>
+        <div class="legend">
+          <span><i class="dot dry"></i>乾いた粉（ほぼ白）</span>
+          <span><i class="dot wet"></i>湿った粒子（濃青）</span>
+          <span><i class="dot lump"></i>団粒（大きな塊）</span>
+        </div>
+        <div id="nogl"><div>この環境では WebGL（3D表示）が使えませんでした。<br />PCのモダンブラウザで開くと、流動層の3D試作が表示されます。</div></div>
+      </section>
+
+      <aside class="panel">
+        <h2>入力 ― パラメーター</h2>
+
+        <div class="ctl">
+          <div class="row"><label for="air">風量</label><span class="val"><span id="airVal">55</span> <small>%</small></span></div>
+          <input type="range" id="air" min="0" max="100" step="1" value="55" />
+          <div class="desc">粉床の膨らみと舞いの激しさ。弱いと沈んだまま、強すぎると粒子が上部のフィルターへ吹き上がります（キャリーオーバー）。</div>
+        </div>
+
+        <div class="ctl">
+          <div class="row"><label for="spray">スプレー速度（結合液）</label><span class="val"><span id="sprayVal">30</span> <small>%</small></span></div>
+          <input type="range" id="spray" min="0" max="100" step="1" value="30" />
+          <div class="desc">ミストの量と粒子の湿り（色の濃さ）、粒の育つ速さ。ガンの先端では、液が細い流れから細かい霧にちぎれる様子（アトマイズ）も見えます。速すぎると過湿になり、団粒ができて沈みます。霧の細かさはアトマイズ圧で調整します。</div>
+        </div>
+
+        <div class="ctl">
+          <div class="row"><label for="atom">アトマイズ圧</label><span class="val"><span id="atomVal">0.28</span> <small>MPa</small></span></div>
+          <input type="range" id="atom" min="0.10" max="0.40" step="0.01" value="0.28" />
+          <div class="desc">霧の液滴の細かさ。適正帯は0.25〜0.32MPa。低いと液滴が粗く、局所的に濡れすぎて団粒のもとになります。高いと細かくなりすぎて、粉に届く前に乾いてしまいます（噴霧乾燥）。</div>
+        </div>
+
+        <div class="ctl">
+          <div class="row"><label for="temp">給気温度</label><span class="val"><span id="tempVal">60</span> <small>℃</small></span></div>
+          <input type="range" id="temp" min="40" max="90" step="1" value="60" />
+          <div class="desc">乾燥の速さ。高いほど色が早く乾いた白さに戻り、蒸気（水蒸気のモヤ）が多く立ちます。</div>
+        </div>
+
+        <div class="presets">
+          <button type="button" data-preset="standard">標準の造粒</button>
+          <button type="button" data-preset="overwet">過湿デモ</button>
+          <button type="button" data-preset="dry">乾燥仕上げ</button>
+          <button type="button" data-preset="carry">強風デモ</button>
+          <button type="button" data-preset="spraydry">噴霧乾燥デモ</button>
+        </div>
+        <button type="button" class="reset-btn" id="resetBtn">粉末に戻す（リセット）</button>
+
+        <h2>出力 ― 状態の読み出し</h2>
+        <div class="outs">
+          <div class="out">
+            <div class="cap">含水率の目安</div>
+            <div class="num"><span id="moistVal">0.0</span><small> %</small></div>
+            <div class="bar"><i id="moistBar" style="background:#2f6fd0;width:0%"></i></div>
+          </div>
+          <div class="out">
+            <div class="cap">平均粒子径</div>
+            <div class="num"><span id="sizeVal">150</span><small> µm</small></div>
+            <div class="bar"><i id="sizeBar" style="background:#f0a63c;width:8%"></i></div>
+          </div>
+          <div class="out">
+            <div class="cap">団粒の割合</div>
+            <div class="num"><span id="lumpVal">0</span><small> %</small></div>
+            <div class="bar"><i id="lumpBar" style="background:#f26d6d;width:0%"></i></div>
+          </div>
+          <div class="out">
+            <div class="cap">粉床の高さ</div>
+            <div class="num"><span id="bedVal">0.0</span><small> （相対）</small></div>
+            <div class="bar"><i id="bedBar" style="background:#7fb2e0;width:0%"></i></div>
+          </div>
+        </div>
+
+        <h2>推移グラフ</h2>
+        <canvas id="chart" width="308" height="86"></canvas>
+        <div class="chart-cap"><span class="m">― 含水率</span> と <span class="d">― 粒子径</span> の時間推移。スプレーを止めて温度を上げると、含水率が下がっていくのが見えます。</div>
+
+        <p class="note">見方のコツ: まずスプレーだけを上げると色が濃くなり粒が育ちます。上げすぎると大きな塊（団粒）が底に沈み、舞いが悪くなります。次にスプレーを止めて温度を上げると、蒸気が立って色が淡く戻ります。風量を最大近くまで上げると、細かい粒子がフィルター側へ吸い上げられます。アトマイズ圧を下げると霧が粗くなって団粒ができやすく、上げすぎる（＋高温）と届く前に乾いて粒が育ちません。</p>
+      </aside>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+      <script src="controls-spec.js"></script>
+    <script>
+    (function () {
+      'use strict';
+
+      /* ============ プロセスモデル（表示と数値の裏付け） ============
+         状態変数:
+           M 含水率(0..0.35) / D 平均粒子径µm(120..900) / L 団粒割合(0..1)
+         入力: a 風量(0..1), s スプレー(0..1), T 給気温度(40..90℃),
+               p アトマイズ圧(0.10..0.40 MPa、適正帯 0.25〜0.32)
+         乾燥係数 dryRate は温度と風量で増える。含水率は
+           dM = sEff*0.020 - M*dryRate
+         で釣り合うため、定常含水率は「スプレーに単調増・温度に単調減」。
+         アトマイズ圧の効き:
+           低い → 液滴が粗く局所過湿 → 団粒化のしきい値が下がり、団粒が増えやすい
+           高い → 液滴が細かすぎて粉に届く前に乾く（噴霧乾燥）
+                  → 実効スプレー sEff が減り、含水が上がらず粒も育ちにくい
+         団粒は M が団粒化しきい値（通常は過湿しきい値 0.16）を超えると増える。 */
+      var OVERWET = 0.16, M_MAX = 0.35;
+      function dryRate(T, a) { return 0.05 + 0.30 * ((T - 40) / 50) * (0.4 + 0.6 * a); }
+      function bedHeightOf(aEff) { return 0.55 + Math.pow(Math.max(aEff, 0), 1.25) * 3.4; }
+      function atomEffects(p, T) {
+        var dry = Math.min(Math.max((p - 0.32) / 0.08, 0), 1) * 0.5 * (0.45 + 0.55 * (T - 40) / 50);
+        var low = Math.min(Math.max((0.25 - p) / 0.15, 0), 1); // 適正帯の下限からどれだけ低いか
+        return {
+          reach: 1 - dry,                    // 粉まで届くスプレーの割合
+          lumpThresh: OVERWET - low * 0.055, // 粗い霧では低い含水でも団粒化する
+          lumpBoost: 1 + low * 1.3           // 粗い霧では団粒の増え方も速い
+        };
+      }
+
+      var sim = { M: 0.0, D: 150, L: 0.0 };
+      function stepSim(dt, a, s, T, p) {
+        var dr = dryRate(T, a);
+        var ae = atomEffects(p, T);
+        var sEff = s * ae.reach;
+        sim.M += (sEff * 0.020 - sim.M * dr) * dt * 3.2;
+        sim.M = Math.min(Math.max(sim.M, 0), M_MAX);
+        // 粒の成長: 適湿帯(0.03..0.16)でスプレーに比例して育つ。強風では摩損。
+        var band = 0;
+        if (sim.M > 0.03 && sim.M <= OVERWET) band = Math.min((sim.M - 0.03) / 0.04, 1);
+        else if (sim.M > OVERWET) band = 0.35; // 過湿では育つが団粒化が主
+        sim.D += (14 * sEff * band - Math.max(a - 0.8, 0) * 22 * (sim.D / 900)) * dt;
+        sim.D = Math.min(Math.max(sim.D, 120), 900);
+        // 団粒: しきい値を超えたときだけ増え、乾くとゆっくり崩れる
+        if (sim.M > ae.lumpThresh) sim.L += (sim.M - ae.lumpThresh) * 1.5 * (0.4 + s) * ae.lumpBoost * dt;
+        else sim.L -= 0.012 * dr * dt * 4;
+        sim.L = Math.min(Math.max(sim.L, 0), 1);
+        return dr;
+      }
+
+      /* ============ UI 参照 ============ */
+      var $ = function (id) { return document.getElementById(id); };
+      var airEl = $('air'), sprayEl = $('spray'), atomEl = $('atom'), tempEl = $('temp');
+      function readInputs() {
+        return { a: airEl.value / 100, s: sprayEl.value / 100, T: +tempEl.value, p: parseFloat(atomEl.value) };
+      }
+      function syncLabels() {
+        $('airVal').textContent = airEl.value;
+        $('sprayVal').textContent = sprayEl.value;
+        $('atomVal').textContent = parseFloat(atomEl.value).toFixed(2);
+        $('tempVal').textContent = tempEl.value;
+      }
+      [airEl, sprayEl, atomEl, tempEl].forEach(function (el) { el.addEventListener('input', syncLabels); });
+      syncLabels();
+
+      var presets = {
+        standard: { air: 55, spray: 35, atom: 0.28, temp: 60 },
+        overwet:  { air: 40, spray: 100, atom: 0.20, temp: 42 },
+        dry:      { air: 60, spray: 0,  atom: 0.28, temp: 88 },
+        carry:    { air: 100, spray: 15, atom: 0.28, temp: 65 },
+        spraydry: { air: 55, spray: 60, atom: 0.40, temp: 82 }
+      };
+      document.querySelectorAll('[data-preset]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var p = presets[btn.getAttribute('data-preset')];
+          airEl.value = p.air; sprayEl.value = p.spray; atomEl.value = p.atom; tempEl.value = p.temp;
+          syncLabels();
+        });
+      });
+      $('resetBtn').addEventListener('click', function () {
+        sim.M = 0; sim.D = 150; sim.L = 0; hist.length = 0;
+        if (typeof wetArr !== 'undefined') wetArr.fill(0);
+      });
+
+      /* ============ three.js ============ */
+      var container = $('view');
+      var renderer;
+      try {
+        renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      } catch (e) {
+        $('nogl').style.display = 'grid';
+        return;
+      }
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      container.appendChild(renderer.domElement);
+
+      var scene = new THREE.Scene();
+      var camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
+      camera.position.set(7.4, 4.6, 8.6);
+      var controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.target.set(0, 2.4, 0);
+      applyControlSpec(controls, camera, renderer);
+      applyQueryParams({ air: 'air', spray: 'spray', atom: 'atom', temp: 'temp' });
+      applyLiveParams({ air: 'air', spray: 'spray', atom: 'atom', temp: 'temp' });
+      controls.enableDamping = true;
+      controls.maxPolarAngle = Math.PI * 0.62;
+      controls.minDistance = 4; controls.maxDistance = 20;
+
+      scene.add(new THREE.AmbientLight(0xbdd2ee, 0.75));
+      var key = new THREE.DirectionalLight(0xffffff, 0.95);
+      key.position.set(6, 10, 4); scene.add(key);
+      var fill = new THREE.DirectionalLight(0x8fb8e8, 0.35);
+      fill.position.set(-6, 4, -6); scene.add(fill);
+
+      var R = 2.2, H = 5.2; // チャンバー半径・高さ
+
+      // 床
+      var floor = new THREE.Mesh(
+        new THREE.CircleGeometry(9, 48),
+        new THREE.MeshStandardMaterial({ color: 0x101b30, roughness: 1 })
+      );
+      floor.rotation.x = -Math.PI / 2; floor.position.y = -1.62; scene.add(floor);
+
+      var metal = new THREE.MeshStandardMaterial({ color: 0x9fb2c8, metalness: 0.85, roughness: 0.35 });
+      var darkMetal = new THREE.MeshStandardMaterial({ color: 0x44536b, metalness: 0.7, roughness: 0.5 });
+
+      // 本体ベース・プレナム（下部コーン）・給気ダクト
+      var base = new THREE.Mesh(new THREE.CylinderGeometry(2.75, 2.95, 0.5, 40), darkMetal);
+      base.position.y = -1.38; scene.add(base);
+      var plenum = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.06, 1.15, 1.15, 40), metal);
+      plenum.position.y = -0.58; scene.add(plenum);
+      var duct = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 2.4, 20), metal);
+      duct.rotation.z = Math.PI / 2; duct.position.set(-3.4, -0.72, 0); scene.add(duct);
+
+      // 分散板
+      var plate = new THREE.Mesh(new THREE.CylinderGeometry(R, R, 0.09, 40),
+        new THREE.MeshStandardMaterial({ color: 0xc7d3e2, metalness: 0.6, roughness: 0.4 }));
+      plate.position.y = 0.02; scene.add(plate);
+
+      // 透明チャンバー
+      var glass = new THREE.Mesh(
+        new THREE.CylinderGeometry(R, R, H, 48, 1, true),
+        new THREE.MeshPhongMaterial({ color: 0xaac8e8, transparent: true, opacity: 0.13, side: THREE.DoubleSide, depthWrite: false, shininess: 90 })
+      );
+      glass.position.y = H / 2 + 0.06; scene.add(glass);
+      function ring(y, r, h, mat) {
+        var m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 48), mat || metal);
+        m.position.y = y; scene.add(m); return m;
+      }
+      ring(0.10, R + 0.10, 0.16);            // 下フランジ
+      ring(H + 0.10, R + 10 * 0.01, 0.16);   // 上フランジ
+      ring(H + 0.30, R - 0.25, 0.26);       // 蓋
+
+      /* ---- バグフィルター（中央1本＋六角形6本の吊り下げ式） ---- */
+      // 布の質感: 織り目・ノイズ・縫い目を描いた手続きテクスチャ
+      function makeClothTexture() {
+        var c = document.createElement('canvas'); c.width = 256; c.height = 256;
+        var g = c.getContext('2d');
+        g.fillStyle = '#dfe5ee'; g.fillRect(0, 0, 256, 256);
+        for (var yy = 0; yy < 256; yy += 3) {           // 横糸
+          g.fillStyle = (yy / 3) % 2 ? 'rgba(120,132,150,0.10)' : 'rgba(255,255,255,0.10)';
+          g.fillRect(0, yy, 256, 1);
+        }
+        for (var xx = 0; xx < 256; xx += 3) {           // 縦糸
+          g.fillStyle = (xx / 3) % 2 ? 'rgba(120,132,150,0.07)' : 'rgba(255,255,255,0.07)';
+          g.fillRect(xx, 0, 1, 256);
+        }
+        for (var nn = 0; nn < 2600; nn++) {             // 布のムラ
+          var v = 150 + (Math.random() * 105) | 0;
+          g.fillStyle = 'rgba(' + v + ',' + v + ',' + (v + 12) + ',0.08)';
+          g.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
+        }
+        g.fillStyle = 'rgba(105,118,138,0.55)'; g.fillRect(126, 0, 2, 256);  // 縫い目
+        g.fillStyle = 'rgba(90,102,122,0.8)';                                // ステッチ
+        for (var sy = 4; sy < 256; sy += 10) g.fillRect(122, sy, 10, 2);
+        var tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(2, 1);
+        return tex;
+      }
+      var clothTex = makeClothTexture();
+      var filterMat = new THREE.MeshStandardMaterial({
+        map: clothTex, bumpMap: clothTex, bumpScale: 0.2,
+        color: 0xf2f4f8, roughness: 0.96, metalness: 0.0
+      });
+      // バッグ形状: 下端が平らな、真っ直ぐな円筒（国内で一般的なバグフィルターの形）。
+      // 側面に布の縦ひだを付け、底面は平らなままにする
+      function makeBagGeometry(len, phase) {
+        var pts = [];
+        pts.push(new THREE.Vector2(0.0, -len));      // 底面の中心（平らな底）
+        pts.push(new THREE.Vector2(0.30, -len));     // 底面
+        pts.push(new THREE.Vector2(0.335, -len));    // 底の角
+        var steps = Math.max(3, Math.round(len / 0.22));
+        for (var pi = 1; pi < steps; pi++) {         // 側面（ひだ付け用に段を刻む）
+          pts.push(new THREE.Vector2(0.335, -len + (len - 0.06) * pi / steps));
+        }
+        pts.push(new THREE.Vector2(0.335, -0.06));   // 側面上端
+        pts.push(new THREE.Vector2(0.315, 0.0));     // 上端（カラーへ）
+        var geo = new THREE.LatheGeometry(pts, 26);
+        var pos = geo.attributes.position;
+        for (var vi = 0; vi < pos.count; vi++) {
+          var vx = pos.getX(vi), vy = pos.getY(vi), vz = pos.getZ(vi);
+          var rad = Math.sqrt(vx * vx + vz * vz);
+          if (rad > 0.05 && vy > -len + 0.01) {        // 底面は平らなまま、側面だけひだを付ける
+            var ang = Math.atan2(vz, vx);
+            var fold = 1 + 0.045 * Math.sin(ang * 8 + phase) * Math.min((-vy) / len * 1.4, 1);
+            pos.setX(vi, vx * fold); pos.setZ(vi, vz * fold);
+          }
+        }
+        geo.computeVertexNormals();
+        return geo;
+      }
+      // 裾の縫い目・縁取り用（同じ布テクスチャを濃いめの色で）
+      var hemMat = new THREE.MeshStandardMaterial({
+        map: clothTex, bumpMap: clothTex, bumpScale: 0.2,
+        color: 0xc9d2df, roughness: 1.0, metalness: 0.0
+      });
+      var bags = [];
+      var bagHangY = H + 0.17; // 蓋リング下面から吊る
+      function addBag(x, z, len, phase) {
+        var grp = new THREE.Group();
+        grp.position.set(x, bagHangY, z);
+        grp.add(new THREE.Mesh(makeBagGeometry(len, phase), filterMat));
+        var collar = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.09, 20), darkMetal);
+        collar.position.y = 0.03; grp.add(collar);
+        // 下端の裾処理: 二重布の帯＋底の縁取り（パイピング）
+        var hem = new THREE.Mesh(new THREE.CylinderGeometry(0.355, 0.355, 0.10, 26, 1, true), hemMat);
+        hem.position.y = -len + 0.05; grp.add(hem);
+        var piping = new THREE.Mesh(new THREE.TorusGeometry(0.335, 0.016, 8, 26), hemMat);
+        piping.rotation.x = Math.PI / 2; piping.position.y = -len + 0.005; grp.add(piping);
+        scene.add(grp);
+        bags.push({ grp: grp, phase: phase, shake: 0, x: x, z: z });
+      }
+      addBag(0, 0, 1.02, 0); // 中央
+      for (var bi = 0; bi < 6; bi++) {
+        var ba = bi * Math.PI / 3;
+        addBag(Math.cos(ba) * 1.18, Math.sin(ba) * 1.18, 1.02, bi * 1.7);
+      }
+      var shakeTimer = 3;
+      // 排気管
+      var exhaust = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.30, 1.1, 18), metal);
+      exhaust.position.set(1.45, H + 0.85, 0); scene.add(exhaust);
+
+      /* ---- スプレーガン（二流体ノズル） ----
+         バグフィルターより下の高さで、チャンバー側壁から水平に差し込み、
+         先端ヘッドが下を向いて粉床へ噴霧する（国内の流動層造粒機の一般的な配置） */
+      var gun = new THREE.Group(); scene.add(gun);
+      var brass = new THREE.MeshStandardMaterial({ color: 0xc9a86a, metalness: 0.9, roughness: 0.3 });
+      function gunPart(geo, mat, x, y, z) {
+        var m = new THREE.Mesh(geo, mat); m.position.set(x || 0, y, z || 0); gun.add(m); return m;
+      }
+      var LANCE_Y = 4.12; // 差し込み高さ（バッグ下端 4.35 より下）
+      // 側壁の差し込みポート（フランジ＋ボス）
+      var port = gunPart(new THREE.CylinderGeometry(0.26, 0.26, 0.16, 22), darkMetal, -R - 0.02, LANCE_Y, 0);
+      port.rotation.z = Math.PI / 2;
+      var boss = gunPart(new THREE.CylinderGeometry(0.17, 0.17, 0.34, 16), metal, -R - 0.22, LANCE_Y, 0);
+      boss.rotation.z = Math.PI / 2;
+      // 水平ランス（側壁から中央まで横向きに入る）
+      var lance = gunPart(new THREE.CylinderGeometry(0.09, 0.09, 2.95, 14), metal, -1.48, LANCE_Y, 0);
+      lance.rotation.z = Math.PI / 2;
+      // ガン本体（ランス上の横向きブロック）と本体リング
+      var gbody = gunPart(new THREE.CylinderGeometry(0.16, 0.16, 0.62, 18), metal, -0.48, LANCE_Y, 0);
+      gbody.rotation.z = Math.PI / 2;
+      var gring = gunPart(new THREE.CylinderGeometry(0.175, 0.175, 0.10, 18), darkMetal, -0.72, LANCE_Y, 0);
+      gring.rotation.z = Math.PI / 2;
+      // 液入口（壁の外側、斜めの細い真鍮管）とアトマイズエア入口（横管）
+      var liqIn = gunPart(new THREE.CylinderGeometry(0.045, 0.045, 0.55, 10), brass, -1.95, LANCE_Y + 0.24, 0);
+      liqIn.rotation.z = 0.6;
+      var airIn = gunPart(new THREE.CylinderGeometry(0.06, 0.06, 0.5, 10), metal, -1.62, LANCE_Y, 0.24);
+      airIn.rotation.x = Math.PI / 2 - 0.3;
+      // 先端ヘッド: ランスの内端で下向きに折れ、ノズルが粉床を向く
+      gunPart(new THREE.CylinderGeometry(0.13, 0.15, 0.30, 16), metal, 0, LANCE_Y - 0.13, 0);       // 首（下向き）
+      gunPart(new THREE.CylinderGeometry(0.19, 0.17, 0.12, 18), darkMetal, 0, LANCE_Y - 0.32, 0);  // ヘッド下部
+      gunPart(new THREE.CylinderGeometry(0.20, 0.16, 0.13, 18), brass, 0, LANCE_Y - 0.44, 0);      // エアキャップ
+      gunPart(new THREE.CylinderGeometry(0.055, 0.055, 0.05, 12), darkMetal, 0, LANCE_Y - 0.52, 0);// 液出口
+      var ORIFICE_Y = LANCE_Y - 0.55; // 液出口の先端
+
+      // 液の流れ（出口直後の細い筋。ここから霧にちぎれていく）
+      var jet = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.014, 0.034, 0.34, 10, 1, true),
+        new THREE.MeshBasicMaterial({ color: 0xe2f3ff, transparent: true, opacity: 0, depthWrite: false })
+      );
+      jet.position.set(0, ORIFICE_Y - 0.17, 0); scene.add(jet);
+
+      // 噴霧コーン（半透明ボリューム×2。下へ行くほど薄くなるグラデーション付き）
+      function makeConeTexture() {
+        var c = document.createElement('canvas'); c.width = 4; c.height = 128;
+        var g = c.getContext('2d');
+        var gr = g.createLinearGradient(0, 0, 0, 128);
+        gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.35, '#9a9a9a'); gr.addColorStop(1, '#000000');
+        g.fillStyle = gr; g.fillRect(0, 0, 4, 128);
+        return new THREE.CanvasTexture(c);
+      }
+      var coneTex = makeConeTexture();
+      function sprayCone(rTop, rBottom, h, op) {
+        var m = new THREE.Mesh(
+          new THREE.CylinderGeometry(rTop, rBottom, h, 24, 1, true),
+          new THREE.MeshBasicMaterial({ color: 0x9fd4ff, transparent: true, opacity: 0, alphaMap: coneTex, side: THREE.DoubleSide, depthWrite: false })
+        );
+        m.position.set(0, ORIFICE_Y - h / 2, 0); scene.add(m);
+        m.userData.op = op;
+        return m;
+      }
+      var coneOuter = sprayCone(0.07, 1.30, 2.45, 0.13); // 噴霧パターン全体
+      var coneInner = sprayCone(0.035, 0.55, 1.55, 0.20); // 濃い芯の部分
+
+      /* ---- 粉体粒子（InstancedMesh） ---- */
+      var N = 850;
+      var pGeo = new THREE.IcosahedronGeometry(0.082, 1); // 真球でない、やや粗い顆粒の形
+      var pMat = new THREE.MeshStandardMaterial({ roughness: 0.95, metalness: 0.0, flatShading: true });
+      var powder = new THREE.InstancedMesh(pGeo, pMat, N);
+      powder.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      scene.add(powder);
+      var seeds = [];
+      for (var i = 0; i < N; i++) {
+        seeds.push({
+          ang: Math.random() * Math.PI * 2,
+          rad: Math.sqrt(Math.random()),
+          phase: Math.random(),
+          speed: 0.7 + Math.random() * 0.6,
+          size: 0.5 + Math.pow(Math.random(), 2.0) * 1.5, // 微粉に偏った粒径分布（微粉〜顆粒）
+          grow: 0.7 + Math.random() * 0.6,                // 粒ごとの成長の進み方の違い
+          tint: Math.random(),                            // 色味のばらつき
+          wob: Math.random() * Math.PI * 2
+        });
+      }
+      // 微粉から順の順位（キャリーオーバーは微粉から起きる）
+      var rankOf = new Array(N);
+      seeds.map(function (sd, idx) { return idx; })
+        .sort(function (x, y) { return seeds[x].size - seeds[y].size; })
+        .forEach(function (idx, r) { rankOf[idx] = r; });
+      var wetArr = new Float32Array(N); // 粒ごとの濡れ(0..1)。スプレーの当たる粒から濃くなる
+      var dryCol = new THREE.Color(0xe9f3fd); // 乾いた粉は白に近い淡さ
+      var wetCol = new THREE.Color(0x0b2d66); // 濡れた粉は深く濃い紺。乾いた白と並べて一目で別物と分かる濃さにする
+      var tmpCol = new THREE.Color();
+      var dummy = new THREE.Object3D();
+
+      /* ---- 団粒（複数の粒がくっついた塊・底に沈む） ----
+         「ただ大きい球」に見えないよう、1つの団粒を6〜9個の顆粒が
+         重なって融合した不規則なクラスターとして組む。色は周囲の
+         湿った粒子より一段深くし、過湿が進むと寄り合い・育つ。 */
+      function mulberry32(seed) {
+        return function () {
+          seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+          var tt = Math.imul(seed ^ seed >>> 15, 1 | seed);
+          tt = tt + Math.imul(tt ^ tt >>> 7, 61 | tt) ^ tt;
+          return ((tt ^ tt >>> 14) >>> 0) / 4294967296;
+        };
+      }
+      var LUMPS = 14;
+      var lumpMat = new THREE.MeshStandardMaterial({ color: 0x061c40, roughness: 0.9, metalness: 0.0, flatShading: true });
+      var lumpObjs = [];
+      function makeLumpCluster(idx) {
+        var rnd = mulberry32(1234 + idx * 777);
+        var grp = new THREE.Group();
+        var nB = 6 + Math.floor(rnd() * 4); // 融合する顆粒の数
+        for (var b = 0; b < nB; b++) {
+          var br = 0.11 + rnd() * 0.08;
+          var bm = new THREE.Mesh(new THREE.IcosahedronGeometry(br, 1), lumpMat);
+          var ba = rnd() * Math.PI * 2, bd = Math.pow(rnd(), 0.6) * 0.15;
+          bm.position.set(Math.cos(ba) * bd, (rnd() - 0.5) * 0.09, Math.sin(ba) * bd);
+          bm.rotation.set(rnd() * 3, rnd() * 3, rnd() * 3);
+          grp.add(bm);
+        }
+        grp.visible = false;
+        scene.add(grp);
+        return grp;
+      }
+      for (var lj = 0; lj < LUMPS; lj++) lumpObjs.push(makeLumpCluster(lj));
+      var lumpSeeds = [];
+      for (var j = 0; j < LUMPS; j++) {
+        lumpSeeds.push({
+          ang: Math.random() * Math.PI * 2, rad: 0.25 + Math.sqrt(Math.random()) * 0.7,
+          ph: Math.random() * Math.PI * 2, sc: 0.7 + Math.random() * 0.9,
+          focus: (j % 3) * (Math.PI * 2 / 3) + (Math.random() - 0.5) * 0.8 // 過湿で寄り合う先（3か所）
+        });
+      }
+
+      /* ---- ミスト（結合液の液滴） ---- */
+      function makePoints(count, size, color, opacity) {
+        var g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(count * 3), 3));
+        var m = new THREE.PointsMaterial({ size: size, color: color, transparent: true, opacity: opacity, depthWrite: false });
+        var p = new THREE.Points(g, m); p.frustumCulled = false; scene.add(p);
+        return p;
+      }
+      var BRK = 130;   // アトマイズ域（出口直下で液が細かい霧にちぎれる帯）
+      var brk = makePoints(BRK, 0.028, 0xeaf7ff, 0.95);
+      var brkSeeds = [];
+      for (var k3 = 0; k3 < BRK; k3++) brkSeeds.push({ a: Math.random() * Math.PI * 2, r: Math.random(), ph: Math.random(), sp: 1.1 + Math.random() * 0.7 });
+      var MISTN = 170; // 霧の根元（粒が大きめで濃い）
+      var mistNear = makePoints(MISTN, 0.06, 0xd8efff, 0.9);
+      var mistNearSeeds = [];
+      for (var k = 0; k < MISTN; k++) mistNearSeeds.push({ a: Math.random() * Math.PI * 2, r: Math.random(), ph: Math.random(), sp: 0.9 + Math.random() * 0.4 });
+      var MISTF = 300; // 進んだ霧（粒が小さく薄い）
+      var mistFar = makePoints(MISTF, 0.034, 0xcfe9ff, 0.5);
+      var mistFarSeeds = [];
+      for (var k2 = 0; k2 < MISTF; k2++) mistFarSeeds.push({ a: Math.random() * Math.PI * 2, r: Math.random(), ph: Math.random(), sp: 0.75 + Math.random() * 0.5 });
+
+      /* ---- 蒸気（乾燥で立つ水蒸気のモヤ） ---- */
+      var STEAM = 130;
+      var steam = makePoints(STEAM, 0.34, 0xffffff, 0.0);
+      steam.material.sizeAttenuation = true;
+      var steamSeeds = [];
+      for (var q = 0; q < STEAM; q++) steamSeeds.push({ a: Math.random() * Math.PI * 2, r: Math.sqrt(Math.random()), ph: Math.random(), sp: 0.5 + Math.random() * 0.7 });
+
+      /* ---- 上昇気流の筋 ---- */
+      var FLOW = 160;
+      var flow = makePoints(FLOW, 0.045, 0x9fc6ee, 0.0);
+      var flowSeeds = [];
+      for (var f = 0; f < FLOW; f++) flowSeeds.push({ a: Math.random() * Math.PI * 2, r: Math.sqrt(Math.random()), ph: Math.random() });
+
+      /* ---- 噴き上がりと落下（噴水型の循環） ----
+         粉床の表面から粉が間欠的に噴き上がり、弧を描いて雨のように
+         床へ落ちてくる様子を主役にする。気泡が表面で弾けるイメージで、
+         噴出サイトごとに活動の波があり、風量で高さ・量・速さが変わる */
+      function makeDotTexture() {
+        var c = document.createElement('canvas'); c.width = 64; c.height = 64;
+        var g = c.getContext('2d');
+        var gr = g.createRadialGradient(32, 32, 2, 32, 32, 30);
+        gr.addColorStop(0, 'rgba(255,255,255,1)');
+        gr.addColorStop(0.7, 'rgba(255,255,255,0.95)');
+        gr.addColorStop(1, 'rgba(255,255,255,0)');
+        g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+        return new THREE.CanvasTexture(c);
+      }
+      var FOUNT = 460;
+      var fountGeo = new THREE.BufferGeometry();
+      fountGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(FOUNT * 3), 3));
+      var fountMat = new THREE.PointsMaterial({ size: 0.075, map: makeDotTexture(), color: 0xe9f3fd, transparent: true, opacity: 0.95, depthWrite: false });
+      var fount = new THREE.Points(fountGeo, fountMat);
+      fount.frustumCulled = false; scene.add(fount);
+      var SITES = 9;
+      var siteSeeds = [];
+      for (var si = 0; si < SITES; si++) {
+        siteSeeds.push({
+          ang: (si / SITES) * Math.PI * 2 + Math.random() * 0.5,
+          rad: 0.25 + Math.pow(Math.random(), 1.6) * 0.95, // 中央寄りに噴出サイトを置く
+          ph: Math.random() * Math.PI * 2,
+          fr: 0.55 + Math.random() * 0.5
+        });
+      }
+      var fountSeeds = [];
+      for (var fi = 0; fi < FOUNT; fi++) {
+        var fang = Math.random() * Math.PI * 2;
+        fountSeeds.push({
+          site: fi % SITES,
+          ox: (Math.random() - 0.5) * 0.22, oz: (Math.random() - 0.5) * 0.22, // サイト内での位置のばらつき
+          ph: Math.random(),
+          per: 1.05 + Math.random() * 0.75,          // 飛行周期の基準（秒）
+          dx: Math.cos(fang), dz: Math.sin(fang),    // 落下時の外向きドリフト方向
+          drift: 0.15 + Math.random() * 0.4,
+          amp: 0.75 + Math.random() * 0.25           // 粒ごとの噴き上がり高さのばらつき
+        });
+      }
+
+      function resize() {
+        var w = container.clientWidth, h = container.clientHeight;
+        if (!w || !h) return;
+        renderer.setSize(w, h);
+        camera.aspect = w / h; camera.updateProjectionMatrix();
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      /* ============ 推移グラフ ============ */
+      var hist = [];
+      var chart = $('chart').getContext('2d');
+      function drawChart() {
+        var W = 308, Hh = 86;
+        chart.clearRect(0, 0, W, Hh);
+        chart.strokeStyle = '#26354f'; chart.lineWidth = 1;
+        chart.beginPath(); chart.moveTo(0, Hh - 22); chart.lineTo(W, Hh - 22); chart.stroke();
+        if (hist.length < 2) return;
+        function line(get, max, color) {
+          chart.strokeStyle = color; chart.lineWidth = 2; chart.beginPath();
+          hist.forEach(function (p, idx) {
+            var x = (idx / 119) * (W - 8) + 4;
+            var y = Hh - 6 - Math.min(get(p) / max, 1) * (Hh - 16);
+            if (idx === 0) chart.moveTo(x, y); else chart.lineTo(x, y);
+          });
+          chart.stroke();
+        }
+        line(function (p) { return p.m * 100; }, 35, '#5ea0e8');
+        line(function (p) { return p.d; }, 900, '#f0a63c');
+      }
+
+      /* ============ メインループ ============ */
+      var clock = new THREE.Clock();
+      var t = 0, uiTimer = 0, chartTimer = 0;
+      var badge = $('badge');
+
+      function setState(kind, text, hint) {
+        $('stateText').textContent = text;
+        $('stateHint').textContent = hint;
+        badge.className = 'state-badge' + (kind ? ' ' + kind : '');
+      }
+
+      function animate() {
+        requestAnimationFrame(animate);
+        var dt = Math.min(clock.getDelta(), 0.05);
+        t += dt;
+        var inp = readInputs();
+        var dr = stepSim(dt, inp.a, inp.s, inp.T, inp.p);
+        var ae = atomEffects(inp.p, inp.T);             // 霧の届き方・粗さ（見た目用）
+
+        var aEff = inp.a * (1 - 0.45 * sim.L);          // 団粒が多いと流動が鈍る
+        var bedTop = bedHeightOf(aEff);
+        var wet = Math.min(sim.M / 0.19, 1);            // 色の湿りパラメーター（全体の目標値。適湿帯でも深い色まで届く割り当て）
+        var sizeScale = 0.55 + (sim.D - 120) / 780 * 1.5; // 粒子径→見た目の大きさ
+        // キャリーオーバー: 強風で、しかも粒がまだ小さいほど起きやすい
+        var co = Math.min(Math.max((inp.a - 0.86) / 0.14, 0), 1) * (1.2 - (sim.D / 900) * 0.55);
+        co = Math.min(Math.max(co, 0), 1);
+        var coCount = Math.floor(N * 0.22 * co);
+
+        /* 粒子: 中央は速く湧き上がり、壁際は流れ落ちる循環流。
+           微粉ほど高く舞い、キャリーオーバーも微粉から起きる。
+           濡れ色は粒ごと（スプレーの当たる範囲の粒から濃くなる） */
+        var rise = 0.10 + aEff * 0.55;
+        for (var i = 0; i < N; i++) {
+          var sd = seeds[i];
+          var ang = sd.ang + t * (0.15 + aEff * 0.7) * (sd.rad > 0.6 ? -0.6 : 1);
+          var rr = sd.rad * (R - 0.25);
+          var x = Math.cos(ang) * rr, z = Math.sin(ang) * rr;
+          var carried = rankOf[i] < coCount;
+          var y;
+          if (carried) {
+            // フィルター側へ吸い上げられた微粉
+            y = H - 0.55 - (rankOf[i] % 7) * 0.09 + Math.sin(t * 6 + sd.wob) * 0.05;
+            x *= 0.82; z *= 0.82;
+          } else if (inp.a < 0.15) {
+            y = 0.14 + sd.rad * 0.30 + Math.sin(sd.wob) * 0.02; // 沈降した粉床
+          } else {
+            var sizeN = Math.min(sd.size, 1.6);
+            var rate = rise * sd.speed * (1.3 - 0.8 * sd.rad) * (1.25 - 0.35 * sizeN); // 中央・微粉ほど速い
+            var cyc = (sd.phase + t * rate) % 1;
+            var hScale = (1 - 0.30 * sd.rad) * (1.18 - 0.30 * sizeN);                  // 微粉ほど高く舞う
+            if (sd.rad > 0.8) {
+              y = 0.16 + (1 - cyc) * bedTop * 0.72 * hScale;   // 壁際の下向き流
+            } else {
+              // 気泡の湧き上がり: 角度セクターごとに脈打つ上昇ブースト
+              var surge = Math.pow(Math.max(Math.sin(t * 0.9 + sd.ang * 2.0), 0), 3) * 0.30 * aEff;
+              y = 0.16 + Math.pow(cyc, 0.75) * bedTop * hScale + surge * (1 - cyc);
+            }
+            y += Math.sin(t * (2 + aEff * 6) + sd.wob) * 0.03 * (0.3 + aEff);
+          }
+          dummy.position.set(x, y, z);
+          var sc = sizeScale * sd.size * sd.grow * (carried ? 0.8 : 1);
+          dummy.scale.set(sc, sc * 0.88, sc); // 真球でない粒の形
+          dummy.rotation.set(sd.wob + t * 0.4, sd.wob, 0);
+          dummy.updateMatrix();
+          powder.setMatrixAt(i, dummy.matrix);
+          // 粒ごとの濡れ: スプレーの当たる範囲（中央寄り・床の上部）の粒から濃くなる
+          var inSpray = (!carried && rr < 1.05 && y > bedTop * 0.35) ? 1 : 0;
+          var wTarget = wet * (inSpray ? 1 : 0.55);
+          wetArr[i] += (wTarget - wetArr[i]) * Math.min(dt * (inSpray ? 2.2 : 0.8), 1);
+          tmpCol.copy(dryCol).lerp(wetCol, Math.min(wetArr[i], 1));
+          tmpCol.multiplyScalar(0.92 + sd.tint * 0.16); // 粒ごとの色味のばらつき
+          powder.setColorAt(i, tmpCol);
+        }
+        powder.instanceMatrix.needsUpdate = true;
+        if (powder.instanceColor) powder.instanceColor.needsUpdate = true;
+
+        /* 噴き上がりと落下: 粉床表面の噴出サイトから粉が放物線を描いて
+           噴き上がり、雨のように床へ落ちてくる。サイトごとに活動が波打ち、
+           活動の低いときは小さな沸騰、高いときは高く噴き上がる。
+           風量が上がると高さ・量・速さが増し、頂点はバグ下端より下に抑える
+           （さらに上はキャリーオーバー側が受け持つ） */
+        var ySurf = 0.16 + bedTop * 0.85;
+        var fApex = Math.min(0.15 + Math.pow(Math.max(aEff, 0), 1.7) * 2.6, Math.max(4.3 - ySurf, 0.1));
+        var fActive = Math.min(Math.max((aEff - 0.10) / 0.45, 0), 1);
+        var fCount = Math.floor(FOUNT * fActive);
+        var swirl = t * (0.15 + aEff * 0.7);
+        var fPos = fountGeo.attributes.position.array;
+        for (var fi2 = 0; fi2 < FOUNT; fi2++) {
+          var fsd = fountSeeds[fi2];
+          var site = siteSeeds[fsd.site];
+          var sa = site.ang + swirl;
+          var ox = Math.cos(sa) * site.rad + fsd.ox;
+          var oz = Math.sin(sa) * site.rad + fsd.oz;
+          if (fi2 >= fCount) { // 風が弱いときは余った粒を隠す
+            fPos[fi2 * 3] = ox; fPos[fi2 * 3 + 1] = -10; fPos[fi2 * 3 + 2] = oz;
+            continue;
+          }
+          var act = Math.pow(Math.max(Math.sin(t * site.fr * (0.7 + aEff * 0.9) + site.ph), 0), 2); // サイトの活動 0..1
+          var cycT = fsd.per / (0.7 + 0.6 * aEff);
+          var fu0 = ((t + fsd.ph * 7.3) / cycT) % 1;
+          var FLIGHT = 0.62; // 周期のうち飛んでいる割合。残りは床の中で次の噴出を待つ
+          if (fu0 >= FLIGHT) {
+            fPos[fi2 * 3] = ox; fPos[fi2 * 3 + 1] = ySurf - 0.28; fPos[fi2 * 3 + 2] = oz;
+            continue;
+          }
+          var fu = fu0 / FLIGHT; // 0→1 で上がって落ちる（放物線＝投射運動）
+          var apex = fApex * (0.25 + 0.75 * act) * fsd.amp;
+          var px = ox + fsd.dx * fsd.drift * (0.5 + aEff) * fu;
+          var pz = oz + fsd.dz * fsd.drift * (0.5 + aEff) * fu;
+          var pr = Math.sqrt(px * px + pz * pz);
+          if (pr > 1.9) { px *= 1.9 / pr; pz *= 1.9 / pr; }
+          fPos[fi2 * 3] = px;
+          fPos[fi2 * 3 + 1] = ySurf - 0.05 + 4 * apex * fu * (1 - fu);
+          fPos[fi2 * 3 + 2] = pz;
+        }
+        fountGeo.attributes.position.needsUpdate = true;
+        fountMat.color.copy(dryCol).lerp(wetCol, Math.min(wet * 0.95, 1)); // 粉床と同じ乾湿の色
+
+        /* 団粒: 割合ぶんだけ塊が底に現れ、ゆっくり転がる。
+           底に沈んだまま舞い上がらず、過湿（L増）が進むと塊同士が寄り合い、含水で育つ */
+        var lumpCount = Math.round(sim.L * LUMPS);
+        var gather = Math.min(Math.max((sim.L - 0.1) / 0.7, 0), 1);
+        for (var j = 0; j < LUMPS; j++) {
+          var ls = lumpSeeds[j];
+          var grp = lumpObjs[j];
+          var on = j < lumpCount;
+          grp.visible = on;
+          if (!on) continue;
+          var hx = Math.cos(ls.ang + t * 0.05) * ls.rad * (R - 0.55);
+          var hz = Math.sin(ls.ang + t * 0.05) * ls.rad * (R - 0.55);
+          var fx = Math.cos(ls.focus + t * 0.05) * 0.55;
+          var fz = Math.sin(ls.focus + t * 0.05) * 0.55;
+          var growth = 0.85 + Math.min(sim.M / OVERWET, 1.6) * 0.40 + sim.L * 0.25;
+          var lsc = ls.sc * growth;
+          grp.position.set(hx + (fx - hx) * gather * 0.75, 0.24 * lsc, hz + (fz - hz) * gather * 0.75);
+          grp.scale.set(lsc, lsc * 0.85, lsc);
+          grp.rotation.y = t * 0.12 + ls.ph;
+        }
+
+        /* 噴霧: 出口直後は細い液の筋 → 直下の帯で霧にちぎれ（アトマイズ）→
+           進むほど広がって粒が小さく薄くなる。量・濃さはスプレー速度に比例 */
+        // アトマイズ圧で霧の姿が変わる: 低いと液滴が粗く、ちぎれるまでの筋が長い。
+        // 高いと出口直下で細かくちぎれるが、乾きやすくて届く距離が短くなる
+        var dropSize = Math.min(Math.max(0.28 / inp.p, 0.7), 2.8);       // 液滴の粗さ（1=適正）
+        var brkLen = 0.45 * Math.pow(0.28 / inp.p, 0.7);                  // ちぎれ終わるまでの長さ
+        var dropLen = Math.max(ORIFICE_Y - 0.25 - bedTop * 0.55, 0.9) * (0.6 + 0.4 * ae.reach);
+        jet.material.opacity = inp.s * (0.65 + 0.15 * Math.sin(t * 43));
+        jet.scale.set(Math.sqrt(dropSize), brkLen / 0.45, Math.sqrt(dropSize));
+        jet.position.y = ORIFICE_Y - 0.17 * (brkLen / 0.45);
+        coneOuter.material.opacity = inp.s * coneOuter.userData.op;
+        coneInner.material.opacity = inp.s * coneInner.userData.op;
+
+        // アトマイズ域: 出口から約0.45の帯で、狭い流れが急に散っていく
+        var bPos = brk.geometry.attributes.position.array;
+        var bActive = Math.floor(BRK * inp.s);
+        for (var bk = 0; bk < BRK; bk++) {
+          var bs = brkSeeds[bk];
+          var bp = (bs.ph + t * 0.9 * bs.sp) % 1;
+          var bSpread = (0.02 + bp * bp * 0.30) * (0.4 + bs.r * 0.6) * (0.7 + 0.3 * dropSize);
+          bPos[bk * 3] = Math.cos(bs.a) * bSpread;
+          bPos[bk * 3 + 1] = bk < bActive ? ORIFICE_Y - 0.05 - bp * brkLen : -10;
+          bPos[bk * 3 + 2] = Math.sin(bs.a) * bSpread;
+        }
+        brk.geometry.attributes.position.needsUpdate = true;
+        brk.material.opacity = 0.15 + inp.s * 0.8;
+
+        // 霧: 根元（p=0→0.45）と先端（p=0.4→1）で粒の大きさ・薄さを分ける
+        function fillMist(pts, seeds, count, p0, p1) {
+          var arr = pts.geometry.attributes.position.array;
+          var act = Math.floor(count * inp.s);
+          for (var mi = 0; mi < count; mi++) {
+            var msd = seeds[mi];
+            var p = p0 + ((msd.ph + t * 0.5 * msd.sp) % 1) * (p1 - p0);
+            var spread = 0.05 + Math.pow(p, 0.85) * 1.05;
+            arr[mi * 3] = Math.cos(msd.a) * msd.r * spread;
+            arr[mi * 3 + 1] = mi < act ? ORIFICE_Y - 0.1 - p * dropLen : -10;
+            arr[mi * 3 + 2] = Math.sin(msd.a) * msd.r * spread;
+          }
+          pts.geometry.attributes.position.needsUpdate = true;
+        }
+        fillMist(mistNear, mistNearSeeds, MISTN, 0, 0.45);
+        fillMist(mistFar, mistFarSeeds, MISTF, 0.4, 1);
+        brk.material.size = 0.028 * (0.7 + 0.3 * dropSize);
+        mistNear.material.size = 0.06 * dropSize;                    // 粗い霧は粒が大きく見える
+        mistFar.material.size = 0.034 * (0.65 + 0.35 * dropSize);
+        mistNear.material.opacity = 0.2 + inp.s * 0.7;
+        mistFar.material.opacity = (0.08 + inp.s * 0.42) * (0.5 + 0.5 * ae.reach); // 噴霧乾燥では先端が消える
+
+        /* バグフィルター: 風でわずかに膨らみ・揺れ、時々1本が小刻みに震える（払い落とし） */
+        shakeTimer -= dt;
+        if (shakeTimer <= 0) {
+          shakeTimer = 5 + Math.random() * 5;
+          bags[Math.floor(Math.random() * bags.length)].shake = 0.45;
+        }
+        for (var bb = 0; bb < bags.length; bb++) {
+          var bg = bags[bb];
+          var swell = 1 + (0.012 + inp.a * 0.03) * Math.sin(t * 1.4 + bg.phase);
+          bg.grp.scale.set(swell, 1, swell);
+          bg.grp.rotation.z = 0.012 * Math.sin(t * 0.9 + bg.phase) * (0.4 + inp.a);
+          bg.grp.rotation.x = 0.010 * Math.cos(t * 0.7 + bg.phase) * (0.4 + inp.a);
+          var jx = 0, jz = 0;
+          if (bg.shake > 0) {
+            bg.shake -= dt;
+            var amp = Math.max(bg.shake, 0) * 0.06;
+            jx = (Math.random() - 0.5) * amp; jz = (Math.random() - 0.5) * amp;
+          }
+          bg.grp.position.set(bg.x + jx, bagHangY, bg.z + jz);
+        }
+
+        /* 蒸気: 蒸発フラックス（含水率×乾燥係数）に比例して立つ */
+        var evap = Math.min(sim.M * dr * 14, 1);
+        var sPos = steam.geometry.attributes.position.array;
+        for (var q = 0; q < STEAM; q++) {
+          var ss = steamSeeds[q];
+          var up = (ss.ph + t * 0.12 * ss.sp) % 1;
+          sPos[q * 3] = Math.cos(ss.a + t * 0.1) * ss.r * (R - 0.5);
+          sPos[q * 3 + 1] = 0.3 + bedTop * 0.7 + up * 1.6;
+          sPos[q * 3 + 2] = Math.sin(ss.a + t * 0.1) * ss.r * (R - 0.5);
+        }
+        steam.geometry.attributes.position.needsUpdate = true;
+        steam.material.opacity = evap * 0.30;
+
+        /* 気流の筋: 風量に比例した速さ・濃さ */
+        var fPos = flow.geometry.attributes.position.array;
+        for (var f = 0; f < FLOW; f++) {
+          var fs = flowSeeds[f];
+          var fy = (fs.ph + t * (0.05 + inp.a * 0.45)) % 1;
+          fPos[f * 3] = Math.cos(fs.a) * fs.r * (R - 0.2);
+          fPos[f * 3 + 1] = 0.1 + fy * H;
+          fPos[f * 3 + 2] = Math.sin(fs.a) * fs.r * (R - 0.2);
+        }
+        flow.geometry.attributes.position.needsUpdate = true;
+        flow.material.opacity = inp.a * 0.35;
+
+        controls.update();
+        renderer.render(scene, camera);
+
+        /* 読み出し（約6回/秒） */
+        uiTimer += dt;
+        if (uiTimer > 0.16) {
+          uiTimer = 0;
+          $('moistVal').textContent = (sim.M * 100).toFixed(1);
+          $('moistBar').style.width = Math.min(sim.M / M_MAX * 100, 100) + '%';
+          $('sizeVal').textContent = Math.round(sim.D);
+          $('sizeBar').style.width = ((sim.D - 120) / 780 * 100) + '%';
+          $('lumpVal').textContent = Math.round(sim.L * 100);
+          $('lumpBar').style.width = (sim.L * 100) + '%';
+          $('bedVal').textContent = bedTop.toFixed(1);
+          $('bedBar').style.width = Math.min(bedTop / 4.1 * 100, 100) + '%';
+
+          if (co > 0.25) setState('bad', 'キャリーオーバー発生中', '風が強すぎて細かい粒子がフィルター側へ吹き上がっています。風量を下げてください。');
+          else if (sim.L > 0.25 || sim.M > 0.22) setState('bad', '過湿 ― 団粒が発生', '水分が多すぎて大きな塊が底に沈み、流動が悪くなっています。スプレーを止めて乾燥させてください。');
+          else if (sim.M > OVERWET) setState('warn', '過湿ぎみ', '団粒ができ始める手前です。スプレーを弱めるか、温度・風量を上げて乾かしてください。');
+          else if (inp.s > 0.03 && inp.p <= 0.17 && sim.M > 0.05) setState('warn', '霧が粗い ― 局所過湿', 'アトマイズ圧が低く、大きな液滴が局所的に落ちています。団粒のもとになるので、圧を適正帯（0.25〜0.32MPa）へ上げてください。');
+          else if (inp.s > 0.03 && inp.p >= 0.37 && inp.T >= 72 && sim.M < 0.05) setState('warn', '噴霧乾燥ぎみ', '霧が細かすぎて、粉に届く前に乾いています。粒が育ちにくい状態です。アトマイズ圧を下げるか、給気温度を下げてください。');
+          else if (inp.s > 0.03 && sim.M > 0.03) setState('good', '造粒中（適湿）', '粒子が湿ってくっつき、粒が育っています。色の濃さが含水の目安です。');
+          else if (inp.s <= 0.03 && sim.M > 0.02) setState('', '乾燥中', 'スプレーを止めたので、水分が抜けて色が淡く戻っていきます。');
+          else if (inp.a < 0.18) setState('warn', '流動不足', '風が弱く、粉が沈んだままです。風量を上げると舞い上がります。');
+          else setState('', '流動中（乾燥した粉）', '粉が舞っています。スプレーを始めると湿って色が濃くなり、造粒が始まります。');
+        }
+        chartTimer += dt;
+        if (chartTimer > 0.25) {
+          chartTimer = 0;
+          hist.push({ m: sim.M, d: sim.D });
+          if (hist.length > 120) hist.shift();
+          drawChart();
+        }
+      }
+      animate();
+    })();
+    </script>
+  </body>
+</html>

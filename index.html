@@ -712,6 +712,11 @@ body.tut-active .nyabit-bubble{max-width:min(430px,calc(100vw - 28px))}
 .zk-new-badge{position:absolute;top:8px;right:8px;z-index:2;background:var(--amber);color:#1a1200;border:1.5px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.28);font-size:.68rem;font-weight:900;letter-spacing:.08em;border-radius:999px;padding:2px 9px;line-height:1.4;pointer-events:none}
 .zk-card.is-new{background:var(--amber-soft);background:color-mix(in srgb,var(--amber-soft) 42%,var(--panel));border-color:var(--amber)}
 </style>
+
+/* --- 3D exhibit links (tablet-site migration) --- */
+.view3d-row{margin-top:8px;display:flex;gap:8px;flex-wrap:wrap}
+.view3d-btn{background:var(--panel);border:2px solid var(--teal);color:var(--ink);border-radius:9px;padding:7px 13px;font:inherit;font-weight:900;font-size:.84rem;cursor:pointer}
+.view3d-btn:hover{filter:brightness(1.06)}
 </head>
 <body>
 <div class="wrap">
@@ -3696,6 +3701,692 @@ fullInit();
 try{foldLongTexts();}catch(e){}
 wrapVizCanvases();
 })();
+</script>
+
+<!-- 3D exhibit links: inject "3D\u3067\u898b\u308b" buttons into stage viz boxes (tablet-site migration) -->
+<script>
+(function(){
+  function gvVal(id){ var el=document.getElementById('fi_'+id); return el?el.value:null; }
+  function qs(pairs){
+    var out=[];
+    pairs.forEach(function(p){ var v=gvVal(p[1]); if(v===null||v==='')return; v=parseFloat(v); if(isNaN(v))return;
+      if(p[2]){ v=Math.round((v-p[2][0])/(p[2][1]-p[2][0])*100); }
+      out.push(p[0]+'='+encodeURIComponent(v)); });
+    return out.length?('?'+out.join('&')):'';
+  }
+  function buildURL(kind){
+    switch(kind){
+      case 'gran': {
+        /* Premix is dry blending: while the premix phase is current, the
+           exhibit opens with the spray OFF and the premix air slider. */
+        var pm=document.querySelector('#fs_premix.phase-now')||(!document.querySelector('#fs_gran.phase-now')&&!document.querySelector('#fs_dry.phase-now'));
+        if(pm){
+          var pa=gvVal('preAir'), pat=gvVal('atom'), ptp=gvVal('inlet'), pp=[];
+          if(pa!==null&&pa!=='')pp.push('air='+Math.round((parseFloat(pa)-30)/(130-30)*100));
+          pp.push('spray=0');
+          if(pat!==null&&pat!=='')pp.push('atom='+encodeURIComponent(pat));
+          if(ptp!==null&&ptp!=='')pp.push('temp='+encodeURIComponent(ptp));
+          return '3d/fluidbed.html?'+pp.join('&');
+        }
+        return '3d/fluidbed.html'+qs([['air','air',[30,130]],['spray','spray',[10,80]],['atom','atom'],['temp','inlet']]);
+      }
+      case 'press': return '3d/prototype.html'+qs([['press','mainF']]);
+      case 'rotary':return '3d/rotary.html';
+      case 'coat':  return '3d/coating.html'+qs([['spray','cSpray'],['pan','cPan'],['atom','cAtom'],['temp','cTemp']]);
+      case 'mix':   return '3d/mixing.html'+qs([['time','gomMin'],['rpm','gomRpm'],['lub','lubF']]);
+    }
+    return null;
+  }
+  function mkBtn(kind,label){
+    var b=document.createElement('button');
+    b.type='button'; b.className='view3d-btn'; b.setAttribute('data-view3d',kind); b.textContent=label;
+    return b;
+  }
+  function addRow(boxId,btns){
+    var box=document.getElementById(boxId);
+    if(!box||box.querySelector('.view3d-row'))return;
+    var row=document.createElement('div'); row.className='view3d-row';
+    btns.forEach(function(b){ row.appendChild(b); });
+    box.appendChild(row);
+  }
+  function inject(){
+    addRow('vizGranBox',[mkBtn('gran','\uD83E\uDDCA 3D\u3067\u898b\u308b')]);
+    addRow('vizPressBox',[mkBtn('press','\uD83E\uDDCA 3D\u3067\u898b\u308b\uFF08\u5358\u5F0F\u6253\u9320\uFF09'),mkBtn('rotary','\u30ED\u30FC\u30BF\u30EA\u30FC\u3092\u898b\u308b')]);
+    addRow('vizCoatBox',[mkBtn('coat','\uD83E\uDDCA 3D\u3067\u898b\u308b')]);
+    addRow('vizMixBox',[mkBtn('mix','\uD83E\uDDCA 3D\u3067\u898b\u308b')]);
+  }
+  document.addEventListener('click',function(e){
+    var t=e.target&&e.target.closest?e.target.closest('[data-view3d]'):null;
+    if(!t)return;
+    var url=buildURL(t.getAttribute('data-view3d'));
+    if(url)window.open(url,'_blank');
+  });
+  if(typeof MutationObserver!=='undefined'&&document.body){
+    new MutationObserver(inject).observe(document.body,{childList:true,subtree:true});
+  }
+  inject();
+})();
+</script>
+<!-- console layout v7: fixed console frame — process band / passport row /
+     LEFT info column (read) / CENTER portrait main stage / RIGHT parameter
+     deck (touch). v6 had the info as a bottom band and a wide main; v7 moves
+     the info to the left column and stands the main upright (portrait).
+     v8: phase separation in EVERY multi-phase deck (only the current
+     phase's controls are in the parameter deck; a finished phase leaves
+     only its redo button) + an information diet (the passport's grain
+     figure is gone; carry_gran joins the other read items in the info
+     column). -->
+<style>
+/* ===== v7 console: one fixed play screen — process band / main stage /
+   parameter deck (touch) / info column (read). The game logic is untouched;
+   this layer only re-frames existing elements (IDs and update flows kept).
+   Visual language: dark stage = watch, white cards on a teal deck = touch,
+   pale column = read. Exactly one control glows as "next" (.cx-next). ===== */
+.stage-card.console-card .stage-split{grid-template-columns:minmax(0,1fr) 320px}
+@media (min-width:1280px){.stage-card.console-card{width:min(94vw,1460px);margin-left:calc(50% - min(47vw,730px))}}
+@media (max-width:1150px){.stage-card.console-card .stage-split{grid-template-columns:minmax(0,1fr) 320px}}
+@media (max-width:840px){.stage-card.console-card .stage-split{grid-template-columns:1fr}}
+.viz-box.has-console3d{height:auto!important;overflow:visible!important}
+.console3d{margin-top:8px;position:relative}
+.console3d-frame{display:block;width:100%;height:540px;border:1px solid var(--line);border-radius:10px;background:#0b1220}
+@media (max-height:980px){.console3d-frame{height:500px}}
+@media (max-width:840px){.console3d-frame{height:520px}}
+#vizSeiriBox .seiri-anim{margin:8px 0 2px}
+#fs_qc .ctl-col>*{margin-bottom:8px}
+/* The schematic is read for shape and motion only: in-canvas text is
+   suppressed by the fillText guard in the console script while the canvas
+   sits in .pip3d, and the few needed words (colour legends) ride outside
+   the canvas in .pip-cap. Since v6 the schematic block lives in the info
+   zone as a static mini-monitor (it was a PiP overlay on the 3D in v4/v5);
+   in v7 that zone is the left column. */
+.pip3d{position:static;width:308px;flex:none;background:rgba(8,13,24,.92);border:1px solid rgba(255,255,255,.30);border-radius:10px;padding:6px 7px 7px;box-shadow:0 6px 16px rgba(0,0,0,.25);overflow-y:auto}
+.pip3d .pip-title{font-size:.72rem;font-weight:900;color:#eaf2ff;margin:0 0 4px;letter-spacing:.02em}
+.pip3d .pip-cap{font-size:.7rem;line-height:1.45;color:#c9d8ee;margin:0 0 4px}
+.pip3d .viz-stage{height:auto!important;margin:0!important}
+.pip3d .viz-stage .viz-canvas{position:static!important;width:100%!important;height:auto!important;margin:0!important;aspect-ratio:640/220}
+.pip3d .viz-stage.press .viz-canvas{aspect-ratio:640/250}
+.pip3d .press-cap{color:#eaf2ff!important}
+.pip3d .press-load{color:#dbe7f5;font-size:.72rem;margin-top:4px}
+.pip3d .press-controls{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:6px}
+.pip3d .press-controls .press-ctl-btn{font-size:.7rem;padding:3px 8px}
+.pip3d .press-controls .press-phase-chip{font-size:.64rem;padding:1px 6px}
+.pip3d .press-controls .press-speed-label{font-size:.66rem;color:#c9d8ee}
+.pip3d .press-controls .press-speed-btn{font-size:.66rem;padding:2px 6px}
+/* Info band (read-only home): schematic + inspection zoom + text zone. */
+.cx-info{display:flex;gap:10px;align-items:stretch;margin-top:10px;background:#e9eff5;border:1.5px solid var(--line);border-radius:12px;padding:8px 10px}
+.cx-info .cx-schematic:empty,.cx-info .cx-zoomslot:empty{display:none}
+.cx-info .cx-zoomslot{flex:none;width:392px}
+.cx-info .cx-zoomslot .viz-box{margin:0;height:100%;overflow-y:auto;padding:8px 10px}
+.cx-info .cx-zoomslot .viz-stage{height:auto!important;margin-top:5px}
+.cx-info .cx-zoomslot .viz-stage .viz-canvas{position:static!important;width:100%!important;height:auto!important;margin:0!important;aspect-ratio:640/220}
+.cx-info .cx-zoomslot .viz-note{font-size:.85rem;margin-top:5px}
+.cx-infotext{flex:1;min-width:240px;display:flex;flex-direction:column;gap:6px;font-size:.86rem}
+.cx-infotext .cx-infolabel{font-weight:900;font-size:.72rem;color:var(--ink-soft);letter-spacing:.06em}
+.cx-infotext .balance-box{margin:0}
+.cx-infotext .carry-strip{margin:0}
+.cx-infotext .check-result{margin:0}
+.cx-infotext .viz-note{margin:0}
+.cx-infotext .ctl.chain-alert{margin:0}
+.cx-infotext .top-problem{margin:0}
+.cx-infotext .problem-hint{margin:0}
+.cx-infotext .state-chips{display:flex;flex-wrap:wrap;gap:5px}
+/* Right-window text diet (kept from v4): long per-slider explanations stay
+   hidden in console view — name / value / unit / partner tag / warnings. */
+.stage-card.console-card .ctl-col .param-meaning{display:none}
+.stage-card.console-card .ctl-col .ctl{padding:5px 0 3px}
+.stage-card.console-card .ctl-col .balance-box{margin:0 0 10px;padding:7px 10px}
+.stage-card.console-card .ctl-col h4{margin:6px 0 2px!important}
+.stage-card.console-card .ctl-col .run-btn{margin-top:8px;padding:10px;font-size:1rem}
+.stage-card.console-card .ctl-col .btn-ipc{font-size:.86rem;padding:8px 6px}
+.stage-card.console-card .ctl-col #tabCleanBtn small{display:none}
+.stage-card.console-card .ctl-col .carry-strip{padding:5px 8px;margin:6px 0;gap:4px}
+.stage-card.console-card .ctl-col .carry-strip .carry-title{font-size:.8rem}
+.stage-card.console-card .ctl-col .carry-chip{font-size:.74rem;padding:2px 7px}
+.stage-card.console-card .ctl-col .dry-live{padding:6px 9px;font-size:.85rem}
+.stage-card.console-card .ctl-col .step-head{font-size:.86rem;padding:6px 8px}
+.stage-card.console-card .ctl-col #fs_dry>p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:.8rem}
+.stage-card.console-card .ctl-col .ctl-top{flex-wrap:wrap;row-gap:2px}
+.stage-card.console-card .ctl-col .ctl-name{font-size:.86rem}
+.stage-card.console-card .ctl-col input[type="range"]{height:26px;margin:0}
+/* Phase separation (v8): the parameter deck shows ONLY the current phase.
+   A non-current phase section leaves the deck entirely; if the just-finished
+   phase's redo button is available, that section remains as a slim strip
+   showing only the redo button (and its note) so the redo path is never
+   lost. Other phases' results live in the info column. Scoped to cx-on:
+   the classic layout keeps the game's own all-sections flow. */
+#fullPanel.cx-on .stage-card .ctl-col .phase-away{display:none!important}
+#fullPanel.cx-on .stage-card .ctl-col .phase-away.has-redo{display:block!important;margin:0 0 8px}
+#fullPanel.cx-on .stage-card .ctl-col .phase-away.has-redo>*{display:none!important}
+#fullPanel.cx-on .stage-card .ctl-col .phase-away.has-redo>.redo-btn{display:block!important}
+#fullPanel.cx-on .stage-card .ctl-col .phase-away.has-redo>.redo-note{display:block!important}
+@media (max-height:950px){
+ .stage-card.console-card .ctl-col input[type="range"]{height:22px}
+ .stage-card.console-card .ctl-col .run-btn{padding:8px}
+}
+.stage-card.console-card .unified-fold>summary{padding:5px 10px}
+/* "Next thing to press" — exactly one glowing control in the flow. */
+@keyframes cxGlow{0%,100%{box-shadow:0 0 0 3px rgba(240,184,74,.95),0 0 16px 3px rgba(240,184,74,.50)}50%{box-shadow:0 0 0 3px rgba(240,184,74,.95),0 0 28px 9px rgba(240,184,74,.75)}}
+.cx-next{animation:cxGlow 1.6s ease-in-out infinite;position:relative;z-index:2}
+#fullPanel .ctl-col .cx-next{margin-top:12px!important}
+#factoryMap .fm-step{position:relative}
+#fullPanel.cx-on #cxEnterBtn{display:none!important}
+.cx-next::after{content:"次はこれ";position:absolute;top:-10px;right:-4px;background:var(--amber);color:#1a1200;font-size:.62rem;font-weight:900;line-height:1.5;padding:0 7px;border-radius:999px;box-shadow:0 2px 6px rgba(0,0,0,.30);pointer-events:none}
+/* ================= the fixed console frame (cx-on) ================= */
+body.cx-lock{overflow:hidden}
+#fullPanel.cx-on{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;flex-direction:column;padding:8px 12px 10px;gap:6px;overflow:hidden;margin:0!important;border-radius:0;box-shadow:none}
+#fullPanel.cx-on>h2,#fullPanel.cx-on>p.sub,#fullPanel.cx-on>h3{display:none}
+#fullPanel.cx-on>div:not([id]):not([class]){display:none!important}
+#fullPanel.cx-on>details.fold{flex:none}
+#fullPanel.cx-on>details.fold>summary{padding:3px 10px;font-size:.78rem}
+#fullPanel.cx-on #stickySummary{position:static;transform:none;width:auto;margin:0;order:1;flex:none}
+#fullPanel.cx-on #factoryMap{order:2;flex:none;margin:0;gap:5px}
+#fullPanel.cx-on #factoryMap .fm-step{padding:5px 2px;font-size:.74rem;min-width:0}
+#fullPanel.cx-on #factoryMap .fm-step.cx-jumpable{cursor:pointer}
+#fullPanel.cx-on #factoryMap .fm-step.cx-jumpable:hover{filter:brightness(1.06);transform:translateY(-1px)}
+#fullPanel.cx-on #factoryMap .fm-step.cx-viewing{box-shadow:inset 0 0 0 2.5px var(--teal)}
+#fullPanel.cx-on .clock-bar{order:3;flex:none;margin:0;height:6px}
+.cx-passrow{display:block}
+#fullPanel.cx-on .cx-passrow{order:4;flex:none;display:flex;align-items:center;gap:10px;background:var(--panel);border:1.5px solid var(--line);border-radius:10px;padding:2px 10px;min-height:32px}
+.cx-passrow .cx-passlabel{font-weight:900;font-size:.78rem;color:var(--teal-dark);flex:none}
+/* Passport diet (v8): the grain figure (#particleBox) is not shown — the
+   game still updates the element, it simply takes no space. The row keeps
+   only the one-line "current state" text, the alert chips and the
+   on-demand full grid. */
+#fullPanel.cx-on .cx-passrow .particles{display:none}
+#fullPanel.cx-on .cx-passrow .passport-summary{flex:1;min-width:0;margin:0;font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#fullPanel.cx-on .cx-passrow .passport-alerts{flex:none;margin:0;min-height:0}
+#fullPanel.cx-on .cx-passrow .passport-fold{flex:none;margin:0;position:relative}
+#fullPanel.cx-on .cx-passrow .passport-fold[open ] .passport{position:absolute;top:calc(100% + 8px);right:0;width:min(700px,82vw);max-height:52vh;overflow:auto;z-index:60;background:var(--panel);border:2px solid var(--teal);border-radius:12px;box-shadow:0 18px 44px rgba(0,0,0,.35);padding:10px;margin:0}
+#fullPanel.cx-on .cx-stagearea{order:5;flex:1;min-height:0;position:relative}
+.cx-stagearea #fullStages{display:contents}
+#fullPanel.cx-on .stage-card{display:none!important;width:auto;margin:0}
+#fullPanel.cx-on .stage-card.cx-view{display:grid!important;position:absolute;inset:0;grid-template-columns:500px minmax(0,calc((100vh - 400px)*0.88)) 370px;grid-template-rows:auto minmax(0,1fr);grid-template-areas:"head head head" "info main param";justify-content:center;gap:8px;padding:10px 12px;overflow:hidden}
+#fullPanel.cx-on .stage-card>h3{grid-area:head;margin:0;font-size:1rem;align-self:center}
+#fullPanel.cx-on .stage-card .onepot-line{display:none}
+#fullPanel.cx-on .stage-card>.unified-fold{grid-area:head;justify-self:end;align-self:center;margin:0;z-index:5}
+#fullPanel.cx-on .stage-card>.unified-fold[open ]{position:absolute;top:46px;right:12px;bottom:12px;width:min(580px,62%);overflow-y:auto;background:var(--panel);border:2px solid var(--teal);border-radius:12px;box-shadow:0 18px 44px rgba(0,0,0,.35);padding:10px 14px;z-index:40}
+#fullPanel.cx-on .stage-card>.stage-split{display:contents}
+#fullPanel.cx-on .stage-card .viz-col{grid-area:main;min-height:0;min-width:0;position:static;overflow:visible;padding:0;background:none;max-height:none}
+#fullPanel.cx-on .stage-card .viz-stick{position:static;height:100%;display:flex;flex-direction:column;gap:6px;max-height:none}
+#fullPanel.cx-on .stage-card .viz-box{flex:1;min-height:0;display:flex;flex-direction:column;margin:0}
+#fullPanel.cx-on .stage-card .viz-head{flex:none}
+#fullPanel.cx-on .stage-card .console3d{flex:1;min-height:0;margin:0}
+#fullPanel.cx-on .stage-card .console3d-frame{height:100%}
+#fullPanel.cx-on .stage-card .view3d-row{flex:none;margin-top:6px}
+#fullPanel.cx-on #vizQcBox{overflow-y:auto}
+#fullPanel.cx-on #vizSeiriBox{overflow-y:auto}
+/* Parameter deck: only touchable things live here, as white control cards. */
+#fullPanel.cx-on .stage-card .ctl-col{grid-area:param;min-height:0;min-width:0;overflow-y:auto;overflow-x:hidden;background:var(--panel-2);border:2px solid var(--line);border-radius:12px;padding:8px 10px 10px;scrollbar-width:thin}
+#fullPanel.cx-on .ctl-col .cx-ctlhead{font-weight:900;font-size:.78rem;color:var(--teal-dark);letter-spacing:.05em;margin:0 0 8px}
+#fullPanel.cx-on .ctl-col .ctl{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:7px 10px 8px;margin:0 0 8px}
+#fullPanel.cx-on .ctl-col .run-btn{width:100%}
+#fullPanel.cx-on .ctl-col .btn-ipc{width:100%;margin-top:8px}
+/* v7: the info zone is the LEFT column — schematic + inspection zoom +
+   info text stacked vertically, full stage height. Only the text zone
+   scrolls internally; the schematic and zoom stay resident. */
+#fullPanel.cx-on .cx-info{grid-area:info;margin:0;max-height:none;height:100%;flex-direction:column;overflow:hidden}
+#fullPanel.cx-on .cx-info .cx-schematic{flex:none}
+#fullPanel.cx-on .cx-info .cx-zoomslot{flex:none;width:auto}
+#fullPanel.cx-on .cx-info .cx-zoomslot .viz-box{max-height:308px}
+#fullPanel.cx-on .pip3d{width:auto}
+#fullPanel.cx-on .cx-infotext{flex:1;min-height:0;min-width:0;overflow-y:auto;padding-right:2px;scrollbar-width:thin}
+@media (max-height:950px){
+ #fullPanel.cx-on .cx-info .cx-zoomslot .viz-box{max-height:236px}
+}
+@media (max-width:1150px){
+ #fullPanel.cx-on .stage-card.cx-view{grid-template-columns:400px minmax(0,calc((100vh - 400px)*0.88)) 322px}
+}
+
+</style>
+<script>
+(function(){
+  'use strict';
+  function $(id){ return document.getElementById(id); }
+  function num(id){ var el=$('fi_'+id); if(!el)return null; var v=parseFloat(el.value); return isNaN(v)?null:v; }
+  function childByClass(el,cls){ if(!el)return null; for(var i=0;i<el.children.length;i++){ if(el.children[i].classList&&el.children[i].classList.contains(cls))return el.children[i]; } return null; }
+  function mv(el,parent){ if(el&&parent&&el.parentElement!==parent)parent.appendChild(el); }
+
+  /* Phase detection reads the game's own DOM markers (.phase-now), because
+     the game state object itself is closure-scoped and unreachable here.
+     (The v5 layer tried `typeof full` and silently always saw "step 0".) */
+  function granPhase(){
+    if($('fs_premix')&&$('fs_premix').classList.contains('phase-now'))return 'premix';
+    if($('fs_gran')&&$('fs_gran').classList.contains('phase-now'))return 'gran';
+    if($('fs_dry')&&$('fs_dry').classList.contains('phase-now'))return 'dry';
+    var g=$('fs_gran');
+    if(g&&g.classList.contains('locked'))return 'premix';
+    return 'done';
+  }
+  function mixPhase(){ return ($('fs_lub')&&$('fs_lub').classList.contains('phase-now'))?'lub':'gomatsu'; }
+
+  /* Schematic canvases are read for shape and motion only. Their in-canvas
+     text is drawn at 640px design size and is unreadable at schematic scale,
+     and every state warning in it is duplicated by the HTML chips / notes in
+     the info band. Suppress fillText while (and only while) a canvas sits
+     inside .pip3d; the same canvas elsewhere keeps its text. The game's own
+     draw functions are not edited. */
+  if(window.CanvasRenderingContext2D&&!window.__pipTextGuard){
+    window.__pipTextGuard=true;
+    var __origFillText=CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText=function(){
+      var c=this&&this.canvas;
+      if(c&&c.closest&&c.closest('.pip3d'))return;
+      return __origFillText.apply(this,arguments);
+    };
+  }
+
+  /* Parameter sets per 3D kind — same keys and conversions as the
+     "3D de miru" URL builder. Granulation air/spray are proportional
+     conversions into the exhibit's 0-100 scale.
+     Premix rule (owner's fix): premix is dry blending — while the premix
+     phase is current (and likewise while drying), the spray is OFF in the
+     parameters sent to the 3D, whatever the spray slider says, so no
+     wetting / growth is shown. Air/temp follow the phase's own sliders. */
+  function paramsFor(kind){
+    var p={}, v;
+    if(kind==='gran'){
+      var ph=granPhase();
+      if(ph==='premix'){
+        v=num('preAir'); if(v!==null)p.air=Math.round((v-30)/(130-30)*100);
+        p.spray=0;
+        v=num('atom'); if(v!==null)p.atom=v;
+        v=num('inlet'); if(v!==null)p.temp=v;
+      } else {
+        v=num('air'); if(v!==null)p.air=Math.round((v-30)/(130-30)*100);
+        if(ph==='gran'){ v=num('spray'); if(v!==null)p.spray=Math.round((v-10)/(80-10)*100); }
+        else p.spray=0;
+        v=num('atom'); if(v!==null)p.atom=v;
+        v=num(ph==='dry'?'dryT':'inlet'); if(v!==null)p.temp=v;
+      }
+    } else if(kind==='press'){
+      v=num('mainF'); if(v!==null)p.press=v;
+    } else if(kind==='coat'){
+      v=num('cSpray'); if(v!==null)p.spray=v;
+      v=num('cPan'); if(v!==null)p.pan=v;
+      v=num('cAtom'); if(v!==null)p.atom=v;
+      v=num('cTemp'); if(v!==null)p.temp=v;
+    } else if(kind==='mix'){
+      v=num('gomMin'); if(v!==null)p.time=v;
+      v=num('gomRpm'); if(v!==null)p.rpm=v;
+      v=num('lubF'); if(v!==null)p.lub=v;
+    }
+    return p;
+  }
+  function queryFor(kind){
+    var p=paramsFor(kind), out=['embed=1'];
+    Object.keys(p).forEach(function(k){ out.push(k+'='+encodeURIComponent(p[k])); });
+    return '?'+out.join('&');
+  }
+
+  var FRAMES=[
+    {box:'vizGranBox', kind:'gran', src:'3d/fluidbed.html', title:'流動層ワンポット 3D'},
+    {box:'vizPressBox', kind:'press', src:'3d/prototype.html', title:'打錠 3D（単式）'},
+    {box:'vizCoatBox', kind:'coat', src:'3d/coating.html', title:'フィルムコーティング 3D'},
+    {box:'vizMixBox', kind:'mix', src:'3d/mixing.html', title:'混合 3D'}
+  ];
+  var framesByKind={};
+  function sendParams(kind){
+    var f=framesByKind[kind]; if(!f||!f.contentWindow)return;
+    try{ f.contentWindow.postMessage({type:'tablet3d-params', params:paramsFor(kind)}, '*'); }catch(e){}
+  }
+  function sendAll(){ Object.keys(framesByKind).forEach(sendParams); }
+
+  function insertFrame(spec){
+    var box=$(spec.box); if(!box||box.querySelector('.console3d'))return;
+    var wrap=document.createElement('div'); wrap.className='console3d';
+    var f=document.createElement('iframe');
+    f.className='console3d-frame'; f.title=spec.title; f.setAttribute('loading','lazy');
+    f.src=spec.src+queryFor(spec.kind);
+    f.addEventListener('load', function(){ sendParams(spec.kind); });
+    wrap.appendChild(f);
+    var head=box.querySelector('.viz-head');
+    if(head&&head.nextSibling)box.insertBefore(wrap, head.nextSibling); else box.appendChild(wrap);
+    box.classList.add('has-console3d');
+    framesByKind[spec.kind]=f;
+  }
+
+  /* Seiri has no 3D: give it the same split frame, 2D animation as the main. */
+  function splitSeiri(){
+    var card=$('fs_seiri'); if(!card||card.querySelector('.stage-split'))return;
+    var anim=$('seiriAnim'); if(!anim)return;
+    var split=document.createElement('div'); split.className='stage-split';
+    var vc=document.createElement('div'); vc.className='viz-col';
+    var vs=document.createElement('div'); vs.className='viz-stick';
+    var box=document.createElement('div'); box.className='viz-box'; box.id='vizSeiriBox';
+    box.innerHTML='<div class="viz-head"><span>👀 整粒の様子 — ミルを通すと粒の大きさが揃います（操作なし）</span></div>';
+    box.appendChild(anim); vs.appendChild(box); vc.appendChild(vs);
+    var cc=document.createElement('div'); cc.className='ctl-col';
+    var btn=card.querySelector('[data-stage="seiri"]'); if(btn)cc.appendChild(btn);
+    var fc=$('fc_seiri'); if(fc)cc.appendChild(fc);
+    split.appendChild(vc); split.appendChild(cc); card.appendChild(split);
+  }
+
+  /* Final QC has no stage card of its own: wrap the existing QC block in the same frame. */
+  function buildQcCard(){
+    if($('fs_qc'))return;
+    var btn=$('finalQcBtn'); if(!btn)return;
+    var grid=btn.parentElement; if(!grid||!grid.parentElement)return;
+    var report=$('fullReport'); var reportWrap=report?report.parentElement:null;
+    var card=document.createElement('div'); card.className='stage-card console-card'; card.id='fs_qc';
+    card.innerHTML='<h3>⑨ 最終QC — できあがりの判定</h3>';
+    var split=document.createElement('div'); split.className='stage-split';
+    var vc=document.createElement('div'); vc.className='viz-col';
+    var vs=document.createElement('div'); vs.className='viz-stick';
+    var box=document.createElement('div'); box.className='viz-box'; box.id='vizQcBox';
+    box.innerHTML='<div class="viz-head"><span>🔍 判定結果 — 全工程を終えると、ここに合否が出ます</span></div>';
+    if(reportWrap)box.appendChild(reportWrap);
+    vs.appendChild(box); vc.appendChild(vs);
+    var cc=document.createElement('div'); cc.className='ctl-col';
+    cc.appendChild(btn);
+    var st=$('statusLine'); if(st)cc.appendChild(st);
+    var nb=$('nextBtn'); if(nb)cc.appendChild(nb);
+    var rb=$('retryBtn'); if(rb)cc.appendChild(rb);
+    var label=grid.querySelector('label'); if(label)cc.appendChild(label);
+    split.appendChild(vc); split.appendChild(cc); card.appendChild(split);
+    grid.parentElement.insertBefore(card, grid);
+    if(!grid.children.length&&grid.parentElement)grid.parentElement.removeChild(grid);
+  }
+
+  /* ---- v6 frame: stage area + passport row wrappers ---- */
+  function wrapStageArea(){
+    var fs=$('fullStages'); if(!fs)return;
+    var area=(fs.parentElement&&fs.parentElement.classList.contains('cx-stagearea'))?fs.parentElement:null;
+    if(!area){
+      area=document.createElement('div'); area.className='cx-stagearea';
+      fs.parentElement.insertBefore(area, fs); area.appendChild(fs);
+    }
+    var qc=$('fs_qc'); if(qc&&qc.parentElement!==area)area.appendChild(qc);
+  }
+  function wrapPassrow(){
+    var pb=$('particleBox'); if(!pb||!pb.parentElement)return;
+    var row=(pb.parentElement.classList.contains('cx-passrow'))?pb.parentElement:null;
+    if(!row){
+      row=document.createElement('div'); row.className='cx-passrow';
+      var lab=document.createElement('span'); lab.className='cx-passlabel'; lab.textContent='🪪 粉のパスポート';
+      row.appendChild(lab);
+      pb.parentElement.insertBefore(row, pb); row.appendChild(pb);
+    }
+    mv($('particleCaption'),row); mv($('passportAlerts'),row); mv($('passportDetails'),row);
+  }
+
+  /* ---- info band: every "read" element of a card gathers here ---- */
+  function ensureInfo(card){
+    var info=childByClass(card,'cx-info');
+    if(!info){
+      info=document.createElement('div'); info.className='cx-info';
+      var sch=document.createElement('div'); sch.className='cx-schematic';
+      var zoom=document.createElement('div'); zoom.className='cx-zoomslot';
+      var txt=document.createElement('div'); txt.className='cx-infotext';
+      var lab=document.createElement('div'); lab.className='cx-infolabel'; lab.textContent='👀 結果と情報（読むところ）';
+      txt.appendChild(lab);
+      info.appendChild(sch); info.appendChild(zoom); info.appendChild(txt);
+      card.appendChild(info);
+    }
+    return info;
+  }
+  function infoText(card){ return ensureInfo(card).querySelector('.cx-infotext'); }
+  function moveInfoItems(){
+    var c, t;
+    c=$('fs_onepot'); if(c){ t=infoText(c);
+      mv($('granChips'),t); mv($('granNote'),t); mv($('granBalanceBox'),t); mv($('carry_gran'),t);
+      var dai=$('dryAirInherited'); if(dai)mv(dai.closest('p'),t);
+      mv($('dryLive'),t); mv($('fc_premix'),t); mv($('fc_gran'),t); mv($('fc_dry'),t);
+    }
+    c=$('fs_seiri'); if(c){ t=infoText(c); mv($('fc_seiri'),t); }
+    c=$('fs_mix'); if(c){ t=infoText(c);
+      mv($('mixChips'),t); mv($('mixNote'),t); mv($('carry_gomatsu'),t);
+      mv($('lubSheen'),t); mv($('carry_lub'),t); mv($('fc_gomatsu'),t); mv($('fc_lub'),t);
+    }
+    /* NOTE: .ctl.chain-alert is a highlight state the game puts on a slider's
+       .ctl (the one the cause chain points at) — it is a control, not a
+       banner, so it stays in the deck. The chain's words live in
+       #tabTopProblem / #tabHint, which do move to the info band. */
+    c=$('fs_tab'); if(c){ t=infoText(c);
+      mv($('tabTopProblem'),t); mv($('tabHint'),t);
+      mv($('tabBalanceBox'),t); mv($('carry_tab'),t); mv($('fc_tab'),t);
+    }
+    c=$('fs_coat'); if(c){ t=infoText(c);
+      mv($('coatChips'),t); mv($('coatNote'),t);
+      mv($('coatBalanceBox'),t); mv($('carry_coat'),t); mv($('fc_coat'),t);
+    }
+    c=$('fs_qc'); if(c){ t=infoText(c); mv($('statusLine'),t); }
+  }
+  function ctlHead(card){
+    var cc=card.querySelector('.ctl-col'); if(!cc)return;
+    if(childByClass(cc,'cx-ctlhead')||cc.querySelector('.step-head'))return;
+    var h=document.createElement('div'); h.className='cx-ctlhead'; h.textContent='🎛 パラメーター（触るところ）';
+    cc.insertBefore(h, cc.firstChild);
+  }
+
+  /* Schematic (was the PiP on the 3D): now a resident block in the info band. */
+  var PIP_TITLES={gran:'模式図 — 流動層の断面', mix:'模式図 — 混合機の断面', coat:'模式図 — パンコーターの断面', press:'模式図 — 圧縮サイクルの断面'};
+  /* The only in-canvas words with no HTML duplicate are the colour legends;
+     they ride outside the canvas, in the PiP caption (HTML). */
+  function pipCaptionFor(kind){
+    if(kind==='gran'){
+      var ph=granPhase();
+      if(ph==='premix')return '白＝主薬寄り／茶＝賦形剤寄り。混ざると中間の色になります';
+      if(ph==='dry'||ph==='done')return '粒の色が薄くなり、湯気が減っていくのが終点の目安';
+      return '霧のかかり方と、粒の舞い・大きさの変化を見ます';
+    }
+    if(kind==='mix'){
+      if(mixPhase()==='lub')return '滑沢剤フェーズ：転がしながら、うっすらツヤが出れば十分';
+      return '橙＝後末（崩壊剤など）。流れ落ちるたびに色が均一に近づきます';
+    }
+    return '';
+  }
+  function pipFor(box,kind){
+    var card=box.closest?box.closest('.stage-card'):null; if(!card)return;
+    var slot=ensureInfo(card).querySelector('.cx-schematic');
+    var pip=slot.querySelector('.pip3d');
+    if(!pip){
+      pip=document.createElement('div'); pip.className='pip3d';
+      var t=document.createElement('p'); t.className='pip-title'; t.textContent=PIP_TITLES[kind]||'模式図';
+      pip.appendChild(t);
+      var cp=document.createElement('p'); cp.className='pip-cap'; pip.appendChild(cp);
+      slot.appendChild(pip);
+    }
+    var capEl=pip.querySelector('.pip-cap'), capTxt=pipCaptionFor(kind);
+    if(capEl){ capEl.textContent=capTxt; capEl.style.display=capTxt?'':'none'; }
+    var stage=box.querySelector('.viz-stage');
+    if(stage&&stage.parentElement!==pip)pip.appendChild(stage);
+    if(kind==='press'){
+      var cap=$('pressCap'); if(cap&&cap.parentElement!==pip)pip.appendChild(cap);
+      var load=box.querySelector('.press-load'); if(load&&load.parentElement!==pip)pip.appendChild(load);
+      var pc=box.querySelector('.press-controls'); if(pc&&pc.parentElement!==pip)pip.appendChild(pc);
+    }
+  }
+
+  /* Inspection zoom (press / coating): a resident block in the info band —
+     no open/close, so nobody can miss it. ID and update flow unchanged. */
+  function setupZoomResident(cardId,boxId){
+    var card=$(cardId), box=$(boxId); if(!card||!box)return;
+    var slot=ensureInfo(card).querySelector('.cx-zoomslot');
+    if(box.parentElement!==slot){ box.classList.add('cx-zoombox'); slot.appendChild(box); }
+  }
+
+  var PHASE_SECTIONS=['fs_premix','fs_gran','fs_dry','fs_gomatsu','fs_lub'];
+  /* Phase separation (v8): a section stays in the parameter deck only while
+     it is the current phase (.phase-now). Any other section is marked
+     .phase-away and leaves the deck (CSS, cx-on only); when its redo button
+     is available it also gets .has-redo, and the CSS keeps just that button
+     (and its note) visible so the redo path survives. */
+  function foldPhases(){
+    PHASE_SECTIONS.forEach(function(id){
+      var sec=$(id); if(!sec||!sec.parentElement)return;
+      var cc=sec.parentElement;
+      if(!cc.classList||!cc.classList.contains('ctl-col'))return;
+      var away=!sec.classList.contains('phase-now');
+      var rb=sec.querySelector('.redo-btn');
+      var hasRedo=!!(rb&&rb.style.display!=='none');
+      if(sec.classList.contains('phase-away')!==away)sec.classList.toggle('phase-away',away);
+      if(sec.classList.contains('has-redo')!==hasRedo)sec.classList.toggle('has-redo',hasRedo);
+      if(sec.classList.contains('phase-folded'))sec.classList.remove('phase-folded');
+    });
+  }
+
+  /* ---- view switching: the viewed card follows the game's .now marker;
+     the process band can jump to any reached stage (manual override until
+     the game itself advances). ---- */
+  var ALL_CARDS=['fs_onepot','fs_seiri','fs_mix','fs_tab','fs_coat','fs_qc'];
+  var CARD_OF_STEP=['fs_onepot','fs_onepot','fs_onepot','fs_seiri','fs_mix','fs_mix','fs_tab','fs_coat','fs_qc'];
+  var STEPS_OF_CARD={fs_onepot:[0,1,2],fs_seiri:[3],fs_mix:[4,5],fs_tab:[6],fs_coat:[7],fs_qc:[8]};
+  var cxManual=null, cxManualBase=null, cxLastView='fs_onepot';
+  function nowCard(){
+    var fq=$('finalQcBtn'); if(fq&&fq.classList.contains('now'))return 'fs_qc';
+    var cards=['fs_onepot','fs_seiri','fs_mix','fs_tab','fs_coat'];
+    for(var i=0;i<cards.length;i++){ var c=$(cards[i]); if(c&&c.classList.contains('now'))return cards[i]; }
+    return null;
+  }
+  function viewPass(){
+    var nc=nowCard();
+    if(cxManual&&nc&&nc!==cxManualBase){ cxManual=null; cxManualBase=null; }
+    var view=cxManual||nc||cxLastView;
+    cxLastView=view;
+    ALL_CARDS.forEach(function(id){ var c=$(id); if(c)c.classList.toggle('cx-view', id===view); });
+    var mine=STEPS_OF_CARD[view]||[];
+    var steps=document.querySelectorAll('#factoryMap .fm-step');
+    for(var i=0;i<steps.length;i++){
+      var on=mine.indexOf(i)>=0;
+      if(steps[i].classList.contains('cx-viewing')!==on)steps[i].classList.toggle('cx-viewing',on);
+    }
+  }
+  function navPass(){
+    var steps=document.querySelectorAll('#factoryMap .fm-step');
+    for(var i=0;i<steps.length;i++){
+      var j=steps[i].classList.contains('done')||steps[i].classList.contains('now');
+      if(steps[i].classList.contains('cx-jumpable')!==j)steps[i].classList.toggle('cx-jumpable',j);
+    }
+  }
+
+  /* ---- exactly one glowing "next thing to press" ---- */
+  function nextPass(){
+    var nc=nowCard(), target=null;
+    if(cxManual&&nc&&cxManual!==nc)target=document.querySelector('#factoryMap .fm-step.now');
+    var fq=$('finalQcBtn');
+    if(!target&&fq&&fq.classList.contains('now')&&!fq.disabled)target=fq;
+    if(!target){ var b=document.querySelector('.phase-now [data-stage]'); if(b&&!b.disabled)target=b; }
+    if(!target){
+      var ds=$('fs_dry');
+      if(ds&&ds.classList.contains('phase-now')){
+        var stop=$('dryStopBtn'), start=$('dryStartBtn');
+        if(stop&&!stop.disabled)target=stop; else if(start&&!start.disabled)target=start;
+      }
+    }
+    if(!target&&nc){ var c=$(nc); if(c){ var rb=c.querySelector('.ctl-col [data-stage]'); if(rb&&!rb.disabled)target=rb; } }
+    var olds=document.querySelectorAll('.cx-next');
+    for(var i=0;i<olds.length;i++){ if(olds[i]!==target)olds[i].classList.remove('cx-next'); }
+    if(target&&!target.classList.contains('cx-next'))target.classList.add('cx-next');
+  }
+
+  /* ---- console activation: on while a run is in progress; suspended during
+     the tutorial (which was built for the classic layout and ends at the
+     lineup); off after "choose another item" until a new run starts. ---- */
+  var cxExited=false, cxLatch=false, prevTut=false;
+  function runMarkers(){
+    return !!(document.querySelector('#fullStages .stage-card.now, #fullStages .phase-now')||($('finalQcBtn')&&$('finalQcBtn').classList.contains('now')));
+  }
+  function ensureEnterBtn(){
+    var ss=$('stickySummary'); if(!ss||$('cxEnterBtn'))return;
+    var b=document.createElement('button');
+    b.type='button'; b.id='cxEnterBtn'; b.className='btn';
+    b.style.cssText='padding:4px 12px;font-size:.78rem;display:none';
+    b.textContent='🖥 コンソール表示に戻る';
+    b.addEventListener('click',function(){ cxExited=false; cxSync(); });
+    ss.appendChild(b);
+  }
+  function cxSync(){
+    var panel=$('fullPanel'); if(!panel)return;
+    var tut=document.body.classList.contains('tut-active');
+    if(prevTut&&!tut)cxExited=true;
+    prevTut=tut;
+    if(runMarkers())cxLatch=true;
+    var on=cxLatch&&!cxExited&&!tut;
+    panel.classList.toggle('cx-on',on);
+    document.body.classList.toggle('cx-lock',on);
+    var eb=$('cxEnterBtn'); if(eb)eb.style.display=(!on&&cxLatch&&!tut)?'':'none';
+  }
+
+  var CARD_KIND={fs_onepot:'gran', fs_tab:'press', fs_coat:'coat', fs_mix:'mix'};
+  var CONSOLE_CARDS=['fs_onepot','fs_seiri','fs_mix','fs_tab','fs_coat'];
+  function setup(){
+    CONSOLE_CARDS.forEach(function(id){ var c=$(id); if(c)c.classList.add('console-card'); });
+    FRAMES.forEach(insertFrame);
+    splitSeiri();
+    buildQcCard();
+    wrapStageArea();
+    wrapPassrow();
+    ALL_CARDS.forEach(function(id){ var c=$(id); if(c){ ensureInfo(c); ctlHead(c); } });
+    moveInfoItems();
+    FRAMES.forEach(function(spec){ var box=$(spec.box); if(box)pipFor(box,spec.kind); });
+    setupZoomResident('fs_tab','vizTabBox');
+    setupZoomResident('fs_coat','vizCoatZoomBox');
+    foldPhases();
+    viewPass();
+    navPass();
+    nextPass();
+    ensureEnterBtn();
+    cxSync();
+  }
+
+  /* Re-apply after stage re-renders (renderFullStages rebuilds #fullStages);
+     entering a stage (the .now / .phase-now marker moving) re-sends its parameters. */
+  var pending=false;
+  function schedule(){
+    if(pending)return; pending=true;
+    setTimeout(function(){ pending=false; setup(); }, 60);
+  }
+  if(typeof MutationObserver!=='undefined'&&document.body){
+    new MutationObserver(function(muts){
+      schedule();
+      for(var i=0;i<muts.length;i++){
+        if(muts[i].type!=='attributes')continue;
+        var t=muts[i].target;
+        if(!t||!t.classList||(!t.classList.contains('now')&&!t.classList.contains('phase-now')))continue;
+        var card=t.closest?t.closest('.stage-card'):null;
+        var kind=card?CARD_KIND[card.id]:null;
+        if(kind)sendParams(kind);
+      }
+    }).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+  }
+  /* Moving a game slider pushes the new values into that stage's 3D. */
+  document.addEventListener('input', function(e){
+    var t=e.target; if(!t||t.type!=='range'||!t.closest)return;
+    var card=t.closest('.stage-card'); if(!card)return;
+    var kind=CARD_KIND[card.id]; if(kind)sendParams(kind);
+  });
+  /* Process band = navigation: jump to any reached stage. Unreached steps
+     (no .done / .now) do nothing — the game's lock rules are untouched. */
+  document.addEventListener('click', function(e){
+    var t=e.target&&e.target.closest?e.target.closest('#factoryMap .fm-step'):null;
+    if(!t)return;
+    if(!t.classList.contains('done')&&!t.classList.contains('now'))return;
+    var steps=document.querySelectorAll('#factoryMap .fm-step');
+    var idx=-1; for(var i=0;i<steps.length;i++){ if(steps[i]===t){ idx=i; break; } }
+    if(idx<0)return;
+    cxManual=CARD_OF_STEP[idx]; cxManualBase=nowCard();
+    viewPass(); nextPass();
+  });
+  /* Leaving to the lineup exits the console (the game's own scroll then works). */
+  document.addEventListener('click', function(e){
+    var t=e.target&&e.target.closest?e.target.closest('#nextBtn'):null;
+    if(!t)return;
+    cxExited=true;
+    setTimeout(function(){
+      cxSync();
+      var lp=document.querySelector('.lineup-panel'); if(lp)lp.scrollIntoView({behavior:'smooth'});
+    }, 80);
+  });
+  /* Starting (or retrying) a run enters the console. */
+  document.addEventListener('click', function(e){
+    var t=e.target&&e.target.closest?e.target.closest('#lineupGrid, #retryBtn'):null;
+    if(!t)return;
+    cxExited=false;
+  });
+  setup();
+  setTimeout(sendAll, 1500);
+})();
+
 </script>
 </body>
 </html>

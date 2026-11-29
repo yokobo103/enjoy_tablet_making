@@ -1,0 +1,912 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <title>打錠ステージ3D試作</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --bg: #0c0f13;
+        --panel: #13171d;
+        --panel-2: #181d24;
+        --line: #262d36;
+        --ink: #e8ecf1;
+        --ink-dim: #9aa6b2;
+        --ink-faint: #67727e;
+        --accent: #e8a33d;
+        --accent-ink: #1a1206;
+        --warn: #e86a5e;
+        --steel: #c9d1d9;
+        --die: #7d858f;
+        --powder: #7fb2e0;
+        --radius: 10px;
+      }
+      * { box-sizing: border-box; }
+      html, body { height: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", sans-serif;
+        display: flex;
+        flex-direction: column;
+        height: 100dvh;
+        overflow: hidden;
+      }
+      button { min-height: 2.25rem; font: inherit; cursor: pointer; }
+
+      header {
+        padding: 12px 20px 10px;
+        border-bottom: 1px solid var(--line);
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 6px 16px;
+        flex: none;
+      }
+      header h1 {
+        margin: 0;
+        font-size: 1.25rem;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+      }
+      header .badge {
+        font-size: 0.72rem;
+        font-weight: 700;
+        color: var(--accent-ink);
+        background: var(--accent);
+        border-radius: 4px;
+        padding: 2px 8px;
+        vertical-align: 2px;
+      }
+      header p {
+        margin: 0;
+        flex-basis: 100%;
+        font-size: 0.82rem;
+        line-height: 1.55;
+        color: var(--ink-dim);
+        max-width: 72em;
+      }
+      header p .pc { color: var(--ink); font-weight: 500; }
+      .mode-link {
+        margin-left: auto;
+        border: 1px solid var(--line);
+        background: var(--panel-2);
+        color: var(--ink);
+        border-radius: var(--radius);
+        padding: 8px 14px;
+        font-size: 0.86rem;
+        font-weight: 500;
+        text-decoration: none;
+        white-space: nowrap;
+      }
+      .mode-link:hover { border-color: #3a434e; }
+
+      main {
+        flex: 1;
+        display: flex;
+        min-height: 0;
+      }
+
+      /* ---------- 3D stage ---------- */
+      #stage {
+        flex: 1;
+        position: relative;
+        min-width: 0;
+        background: radial-gradient(120% 90% at 50% 30%, #161b22 0%, #0c0f13 70%);
+      }
+      #stage canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+      .hud {
+        position: absolute;
+        pointer-events: none;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .hud-phase { top: 16px; left: 18px; }
+      .hud-phase .label { font-size: 0.7rem; letter-spacing: 0.14em; color: var(--ink-faint); }
+      .hud-phase .value {
+        font-size: 1.9rem;
+        font-weight: 700;
+        line-height: 1.15;
+        text-shadow: 0 2px 14px rgba(0,0,0,0.6);
+      }
+      .hud-spec { top: 16px; right: 18px; text-align: right; }
+      .hud-spec .row { font-family: "IBM Plex Mono", monospace; font-size: 0.92rem; color: var(--ink); }
+      .hud-spec .row small { font-family: "Noto Sans JP", sans-serif; font-size: 0.7rem; color: var(--ink-faint); margin-right: 6px; letter-spacing: 0.08em; }
+      .hud-spec .row b { color: var(--accent); font-weight: 600; }
+      #cyclebar {
+        position: absolute;
+        left: 0; right: 0; bottom: 0;
+        height: 4px;
+        background: rgba(255,255,255,0.07);
+      }
+      #cyclebar i {
+        display: block; height: 100%; width: 100%;
+        background: var(--accent);
+        transform-origin: left center;
+        transform: scaleX(0);
+      }
+      #fallback {
+        position: absolute; inset: 0;
+        display: none;
+        place-items: center;
+        padding: 24px;
+        text-align: center;
+        color: var(--ink-dim);
+        font-size: 0.9rem;
+        line-height: 1.7;
+      }
+
+      /* ---------- control panel ---------- */
+      aside {
+        width: 324px;
+        flex: none;
+        border-left: 1px solid var(--line);
+        background: var(--panel);
+        overflow-y: auto;
+        padding: 16px 18px 24px;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+      }
+      section h2 {
+        margin: 0 0 10px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        color: var(--ink-faint);
+      }
+      .phase-steps {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+      }
+      .phase-steps span {
+        font-size: 0.74rem;
+        padding: 4px 9px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        color: var(--ink-faint);
+        transition: color .15s, border-color .15s, background .15s;
+      }
+      .phase-steps span.on {
+        color: var(--accent-ink);
+        background: var(--accent);
+        border-color: var(--accent);
+        font-weight: 700;
+      }
+      .phase-steps span.done { color: var(--ink-dim); border-color: #39424d; }
+
+      .playrow { display: flex; gap: 8px; }
+      .btn {
+        border: 1px solid var(--line);
+        background: var(--panel-2);
+        color: var(--ink);
+        border-radius: var(--radius);
+        padding: 8px 14px;
+        font-size: 0.86rem;
+        font-weight: 500;
+      }
+      .btn:hover { border-color: #3a434e; }
+      .btn.primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: var(--accent-ink);
+        font-weight: 700;
+        flex: 1;
+      }
+      .btn[aria-pressed="true"] {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: var(--accent-ink);
+        font-weight: 700;
+      }
+      .btn.warn[aria-pressed="true"] { background: var(--warn); border-color: var(--warn); color: #fff; }
+
+      .slider-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin-bottom: 6px;
+      }
+      .slider-head .name { font-size: 0.9rem; font-weight: 500; }
+      .slider-head .val { font-family: "IBM Plex Mono", monospace; font-size: 1.05rem; color: var(--accent); font-weight: 600; }
+      input[type="range"] {
+        width: 100%;
+        accent-color: var(--accent);
+        height: 2.25rem;
+        margin: 0;
+      }
+      .slider-scale {
+        display: flex; justify-content: space-between;
+        font-size: 0.7rem; color: var(--ink-faint);
+        font-family: "IBM Plex Mono", monospace;
+        margin-top: -4px;
+      }
+      .note { font-size: 0.76rem; color: var(--ink-faint); line-height: 1.6; margin: 8px 0 0; }
+      .note .pending { color: var(--accent); }
+
+      .state-btns { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+      .state-btns .btn { padding: 8px 2px; font-size: 0.8rem; text-align: center; white-space: nowrap; }
+      #state-desc { font-size: 0.8rem; color: var(--ink-dim); line-height: 1.6; margin: 10px 0 0; min-height: 2.6em; }
+
+      .spec-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      .spec-cell {
+        background: var(--panel-2);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        padding: 9px 12px;
+      }
+      .spec-cell small { display: block; font-size: 0.68rem; letter-spacing: 0.1em; color: var(--ink-faint); margin-bottom: 2px; }
+      .spec-cell .v { font-family: "IBM Plex Mono", monospace; font-size: 1.12rem; font-weight: 600; }
+      .spec-cell .v em { font-style: normal; font-size: 0.74rem; color: var(--ink-dim); }
+
+      .legend { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+      .legend li { display: flex; align-items: center; gap: 10px; font-size: 0.85rem; }
+      .legend .sw {
+        width: 22px; height: 14px; flex: none;
+        border-radius: 3px;
+        border: 1px solid rgba(255,255,255,0.18);
+      }
+      .legend small { color: var(--ink-faint); font-size: 0.72rem; margin-left: auto; text-align: right; }
+
+      .howto { font-size: 0.78rem; color: var(--ink-faint); line-height: 1.9; margin: 0; }
+      .howto b { color: var(--ink-dim); font-weight: 500; }
+
+      @media (max-width: 880px) {
+        body { overflow: auto; height: auto; min-height: 100dvh; }
+        main { flex-direction: column; }
+        #stage { flex: none; height: 56dvh; min-height: 340px; }
+        aside { width: auto; border-left: none; border-top: 1px solid var(--line); overflow: visible; }
+        .hud-phase .value { font-size: 1.5rem; }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>打錠ステージ3D試作</h1>
+      <span class="badge">試作</span>
+      <a class="mode-link" href="rotary.html">ロータリーで見る（理解のオプション）</a>
+      <p>
+        錠剤づくりゲームへ three.js を導入する第一歩として、打錠ステージだけを切り出した単独試作です。本編にはまだ組み込んでいません。
+        杵・臼の金属の質感と、充填→圧縮→排出のサイクルの動きの方向性を判定するためのものです。
+        <span class="pc">PCでの閲覧がおすすめです。</span>
+      </p>
+    </header>
+
+    <main>
+      <div id="stage">
+        <div class="hud hud-phase">
+          <span class="label">現在のフェーズ</span>
+          <span class="value" id="hud-phase">充填</span>
+        </div>
+        <div class="hud hud-spec">
+          <div class="row"><small>錠剤厚み</small><b id="hud-thick">4.0</b> mm</div>
+          <div class="row"><small>打錠圧</small><b id="hud-press">14</b> kN</div>
+        </div>
+        <div id="cyclebar"><i id="cyclebar-fill"></i></div>
+        <div id="fallback">
+          <p>3Dを表示できませんでした。<br />通信環境と、WebGLが使えるブラウザ（最新のChrome / Edge / Safariなど）を確認してください。</p>
+        </div>
+      </div>
+
+      <aside>
+        <section>
+          <h2>サイクル</h2>
+          <div class="phase-steps" id="phase-steps"></div>
+          <div class="playrow" style="margin-top:12px">
+            <button class="btn primary" id="btn-play" type="button">❚❚ 一時停止</button>
+            <button class="btn" id="btn-cut" type="button" aria-pressed="true">断面表示</button>
+          </div>
+          <p class="note">断面表示は臼とダイテーブルの手前を切り取り、臼の中の粉体と下杵が見えるようにする表示です。</p>
+        </section>
+
+        <section>
+          <h2>このサイクルの条件</h2>
+          <div class="spec-grid">
+            <div class="spec-cell"><small>錠剤厚み</small><span class="v" id="spec-thick">4.0 <em>mm</em></span></div>
+            <div class="spec-cell"><small>打錠圧</small><span class="v" id="spec-press">14 <em>kN</em></span></div>
+          </div>
+        </section>
+
+        <section>
+          <h2>パラメーター</h2>
+          <div class="slider-head">
+            <span class="name">打錠圧</span>
+            <span class="val"><span id="press-val">14</span> kN</span>
+          </div>
+          <input type="range" id="press-slider" min="4" max="24" step="0.5" value="14" aria-label="打錠圧（kN）" />
+          <div class="slider-scale"><span>4</span><span>14</span><span>24</span></div>
+          <p class="note">圧が高いほど錠剤は薄く（4.8→3.1mm）締まり、色が深く・表面は滑らかになります。</p>
+
+          <div class="slider-head" style="margin-top:16px">
+            <span class="name">状態</span>
+          </div>
+          <div class="state-btns" role="group" aria-label="状態切替">
+            <button class="btn" type="button" data-state="normal" aria-pressed="true">正常</button>
+            <button class="btn warn" type="button" data-state="capping" aria-pressed="false">キャッピング</button>
+            <button class="btn warn" type="button" data-state="sticking" aria-pressed="false">スティッキング</button>
+          </div>
+          <p id="state-desc">正常な打錠。圧縮された錠剤がそのまま排出されます。</p>
+          <p class="note">圧と状態は、<span class="pending" id="pending-note" hidden></span>サイクル開始時に反映されます（途中で変えても、今の錠剤は打ち終わります）。</p>
+        </section>
+
+        <section>
+          <h2>部品の凡例</h2>
+          <ul class="legend">
+            <li><span class="sw" style="background:var(--steel)"></span>上杵・下杵<small>IPT-B系の段付き形状</small></li>
+            <li><span class="sw" style="background:var(--die)"></span>臼・ダイテーブル<small>ボア Ø12.8</small></li>
+            <li><span class="sw" style="background:var(--powder)"></span>粉体 → 錠剤<small>圧縮で色と厚みが変化</small></li>
+          </ul>
+        </section>
+
+        <section>
+          <h2>操作</h2>
+          <p class="howto">
+            <b>ドラッグ</b> 回転　／　<b>ホイール・ピンチ</b> ズーム　／　<b>右ドラッグ</b> 移動<br />
+            サイクルは約6.4秒で一巡し、繰り返し再生されます。
+          </p>
+        </section>
+      </aside>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+        <script src="controls-spec.js"></script>
+
+    <script>
+      (function () {
+      'use strict';
+
+      /* ================================================================
+         打錠サイクルの運動学（純関数）
+         t: 0..1（1サイクル）, pr: { T: 錠剤厚みmm, state: 'normal'|'capping'|'sticking' }
+         座標系: y が上向き、臼の上面（ダイテーブル面）が y=22、ボア半径 6.4
+         ================================================================ */
+      var DIE_TOP = 22;
+      var UPPER_REST = 42;              // 上杵杵面の待機高さ
+      var CYCLE_SEC = 6.4;
+
+      var PHASES = [
+        { id: 'fill',  name: '充填',       t0: 0.00, t1: 0.16 },
+        { id: 'comp',  name: '圧縮',       t0: 0.16, t1: 0.38 },
+        { id: 'dwell', name: '保圧',       t0: 0.38, t1: 0.50 },
+        { id: 'rise',  name: '上杵上昇',   t0: 0.50, t1: 0.66 },
+        { id: 'eject', name: '排出',       t0: 0.66, t1: 0.82 },
+        { id: 'take',  name: '搬出・復帰', t0: 0.82, t1: 1.00 }
+      ];
+
+      function clamp01(v) { return Math.min(1, Math.max(0, v)); }
+      function lerp(a, b, u) { return a + (b - a) * u; }
+      function sstep(u) { u = clamp01(u); return u * u * (3 - 2 * u); }
+      function easeIO(u) { u = clamp01(u); return u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; }
+      function easeInQ(u) { u = clamp01(u); return u * u; }
+
+      function pressCycle(t, pr) {
+        var T = pr.T;
+        var state = pr.state;
+        var looseH = T * 2.3;                    // 粉の充填高さ（未圧縮）
+        var lowerFill = DIE_TOP - looseH;        // 充填時の下杵杵面
+        var upperFinal = lowerFill + T;          // 圧縮完了時の上杵杵面
+        var capT = T * 0.28;                     // キャッピングで割れる上層の厚み
+        var bodyT = T - capT;
+
+        var phase = PHASES[PHASES.length - 1], u = 1, i;
+        for (i = 0; i < PHASES.length; i++) {
+          if (t >= PHASES[i].t0 && t < PHASES[i].t1) { phase = PHASES[i]; u = (t - PHASES[i].t0) / (PHASES[i].t1 - PHASES[i].t0); break; }
+        }
+        var id = phase.id;
+
+        /* --- 充填の進み具合（シュー到着後に粉が流れ、粉面が上がって臼上面にそろう） --- */
+        var fillAmt = id === 'fill' ? sstep((u - 0.45) / 0.53) : 1;
+
+        /* --- 杵の位置（下杵はシューが臼の上に着いてから充填深さへ下がる。
+               粉面（colB + colH）が単調に上がるよう、下降は粉の溜まりに連動させる） --- */
+        var upperY, lowerY;
+        if (id === 'fill')       { upperY = UPPER_REST; lowerY = u < 0.45 ? lerp(DIE_TOP, DIE_TOP - looseH * 0.25, easeIO((u - 0.35) / 0.1)) : DIE_TOP - looseH * (0.25 + 0.75 * fillAmt); }
+        else if (id === 'comp')  { lowerY = lowerFill; upperY = lerp(UPPER_REST, upperFinal, easeIO(u)); }
+        else if (id === 'dwell') { lowerY = lowerFill; upperY = upperFinal; }
+        else if (id === 'rise')  { lowerY = lowerFill; upperY = lerp(upperFinal, UPPER_REST, easeIO(u)); }
+        else if (id === 'eject') { lowerY = lerp(lowerFill, DIE_TOP, easeIO(u)); upperY = UPPER_REST; }
+        else                     { lowerY = DIE_TOP; upperY = UPPER_REST; }
+
+        /* --- フィードシュー ---
+           充填: 左から滑り込んで臼の上に着く → 圧縮の初め: 粉面を均しながら右へ退避 →
+           搬出: 次の充填に向けて右から左へ横断し、排出済みの錠剤を押し出してシュートへ落とす */
+        var shoeX;
+        if (id === 'fill')       shoeX = lerp(-44, 0, easeIO(u / 0.35));
+        else if (id === 'comp')  shoeX = lerp(0, 44, easeIO(u / 0.3));
+        else if (id === 'take')  shoeX = lerp(44, -44, easeIO(u));
+        else                     shoeX = 44;
+
+        /* --- 粉体／錠剤の柱（臼の中〜排出・搬出まで1つの塊として追う） --- */
+        var colB, colH, colX = 0, compact = 0, colRotZ = 0, colOpacity = 1;
+        if (id === 'fill') {
+          colB = lowerY;
+          colH = looseH * fillAmt;
+        } else if (id === 'comp') {
+          colB = lowerFill;
+          var top = Math.min(DIE_TOP, Math.max(upperY, upperFinal));
+          colH = top - colB;
+          compact = clamp01((looseH - colH) / (looseH - T));
+        } else if (id === 'dwell') {
+          colB = lowerFill; colH = T; compact = 1;
+        } else if (id === 'rise') {
+          compact = 1;
+          if (state === 'sticking')      { colB = upperY - T; colH = T; }        // 全体が上杵に張り付く
+          else if (state === 'capping')  { colB = lowerFill;  colH = bodyT; }    // 本体だけ残る
+          else                           { colB = lowerFill;  colH = T; }
+        } else if (id === 'eject') {
+          compact = 1;
+          if (state === 'sticking') {
+            var fu = easeInQ(Math.min(u / 0.45, 1));                              // 外れて落ちる
+            colB = lerp(UPPER_REST - T, DIE_TOP, fu); colH = T;
+          }
+          else if (state === 'capping') { colB = lowerY; colH = bodyT; }
+          else                          { colB = lowerY; colH = T; }
+        } else { /* take: シューに押されて横へ進み、盤の端で傾いてシュートへ落ちる */
+          compact = 1;
+          colB = DIE_TOP;
+          colH = state === 'capping' ? bodyT : T;
+          if (shoeX > 18) {
+            colX = 0;                                                                // まだシューが触れていない
+          } else {
+            colX = shoeX - 18;                                                       // シューの前面に押される
+            var tipW = clamp01((-colX - 40) / 8);                                    // 中心が盤の縁に差しかかると傾く
+            colX -= 6 * easeInQ(tipW);
+            colB = DIE_TOP - 17 * easeInQ(tipW);
+            colRotZ = 1.65 * sstep(tipW);
+            colOpacity = 1 - sstep((tipW - 0.45) / 0.55);
+          }
+        }
+
+        /* --- キャッピングの上層（上杵の杵面に残る層 → 手前に落ちて盤の上に残る） --- */
+        var cap = { visible: false, bottom: 0, h: capT, opacity: 1, z: 0 };
+        if (state === 'capping') {
+          if (id === 'rise' || id === 'eject') {
+            cap.visible = true;
+            cap.bottom = upperY - capT;
+          } else if (id === 'take') {
+            cap.visible = true;
+            var cf = easeInQ((u - 0.48) / 0.3);                                     // シューが通り過ぎてから落ちる
+            cap.bottom = lerp(UPPER_REST - capT, DIE_TOP, cf);
+            cap.z = 13.5 * sstep((u - 0.48) / 0.3);                                 // 手前（シューの通り道の外）へ
+          } else if (id === 'fill' && u < 0.22) {
+            cap.visible = true;                                                     // 次の充填が始まる前に消える
+            cap.bottom = DIE_TOP;
+            cap.z = 13.5;
+            cap.opacity = 1 - sstep(u / 0.22);
+          }
+        }
+
+        /* --- すり切りで押し出される余分な粉の山（シューの前を進み、盤の端でこぼれる） --- */
+        var mound = { visible: false, x: 0, y: DIE_TOP, opacity: 1, s: 1 };
+        if (id === 'comp' && u < 0.85) {
+          mound.visible = true;
+          mound.x = shoeX + 13.5;
+          var mw = clamp01((mound.x - 42) / 8);
+          mound.y = DIE_TOP - 10 * easeInQ(mw);
+          mound.opacity = 1 - sstep((u - 0.55) / 0.3);
+          mound.s = 0.7 + 0.5 * sstep(u / 0.2);
+          if (mound.opacity <= 0.02) mound.visible = false;
+        }
+
+        return {
+          phase: phase, phaseName: phase.name, u: u,
+          upperY: upperY, lowerY: lowerY, fillAmt: fillAmt, compact: compact,
+          colB: colB, colH: colH, colX: colX, colOpacity: colOpacity,
+          colVisible: colOpacity > 0.02,
+          colRotZ: colRotZ,
+          cap: cap, shoeX: shoeX, mound: mound,
+          particles: id === 'fill' && fillAmt > 0.005 && fillAmt < 0.999,
+          powderTop: colB + colH
+        };
+      }
+
+      function thicknessFromPressure(p) { return 4.8 + (3.1 - 4.8) * ((p - 4) / 20); }
+
+      /* ================================================================
+         UI と状態管理（3D の成否に依存しない部分を先に生かす）
+         圧と状態は「次サイクル用（pending）」を持ち、サイクル開始時に latched へ移す
+         ================================================================ */
+      function $(id) { return document.getElementById(id); }
+      var pending = { pressure: 14, state: 'normal' };
+      var latched = { pressure: 14, state: 'normal' };
+      var playing = true;
+      var cut = { plane: null };   // 3D 初期化後に断面クリッピング面が入る
+
+      var stepsEl = $('phase-steps');
+      var stepEls = PHASES.map(function (p) {
+        var s = document.createElement('span');
+        s.textContent = p.name;
+        stepsEl.appendChild(s);
+        return s;
+      });
+      var STATE_NAMES = { normal: '正常', capping: 'キャッピング', sticking: 'スティッキング' };
+      var STATE_DESC = {
+        normal: '正常な打錠。圧縮された錠剤がそのまま排出されます。',
+        capping: 'キャッピング：上杵が上がる時、錠剤の上層（約28%）が割れて上杵の杵面に残り、本体は薄くなって排出されます。',
+        sticking: 'スティッキング：錠剤全体が上杵の杵面に張り付いて持ち上がり、排出のタイミングで外れて臼の上に落ちます。'
+      };
+
+      function refreshPendingNote() {
+        var parts = [];
+        if (pending.pressure !== latched.pressure) parts.push('圧 ' + pending.pressure + ' kN');
+        if (pending.state !== latched.state) parts.push('状態「' + STATE_NAMES[pending.state] + '」');
+        var note = $('pending-note');
+        if (parts.length) { note.hidden = false; note.textContent = '次は ' + parts.join('・') + ' で、'; }
+        else note.hidden = true;
+      }
+      function refreshLatched() {
+        var T = thicknessFromPressure(latched.pressure);
+        $('hud-thick').textContent = T.toFixed(1);
+        $('hud-press').textContent = latched.pressure;
+        $('spec-thick').innerHTML = T.toFixed(1) + ' <em>mm</em>';
+        $('spec-press').innerHTML = latched.pressure + ' <em>kN</em>';
+        refreshPendingNote();
+      }
+
+      $('press-slider').addEventListener('input', function (e) {
+        pending.pressure = parseFloat(e.target.value);
+        $('press-val').textContent = pending.pressure;
+        refreshPendingNote();
+      });
+      Array.prototype.forEach.call(document.querySelectorAll('[data-state]'), function (btn) {
+        btn.addEventListener('click', function () {
+          pending.state = btn.getAttribute('data-state');
+          Array.prototype.forEach.call(document.querySelectorAll('[data-state]'), function (b) {
+            b.setAttribute('aria-pressed', String(b.getAttribute('data-state') === pending.state));
+          });
+          $('state-desc').textContent = STATE_DESC[pending.state];
+          refreshPendingNote();
+        });
+      });
+      $('btn-play').addEventListener('click', function () {
+        playing = !playing;
+        $('btn-play').textContent = playing ? '❚❚ 一時停止' : '▶ 再生';
+      });
+      $('btn-cut').addEventListener('click', function (e) {
+        var on = e.currentTarget.getAttribute('aria-pressed') !== 'true';
+        e.currentTarget.setAttribute('aria-pressed', String(on));
+        if (cut.plane) cut.plane.constant = on ? 1.5 : 10000;
+      });
+      refreshLatched();
+
+      /* ================================================================
+         three.js シーン
+         ================================================================ */
+      function showFallback() { $('fallback').style.display = 'grid'; }
+
+      if (typeof THREE === 'undefined' || typeof THREE.OrbitControls === 'undefined') {
+        showFallback();
+      } else {
+        try { initThree(); } catch (err) { showFallback(); }
+      }
+
+      function initThree() {
+        var stageEl = $('stage');
+        var renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.05;
+        renderer.outputEncoding = THREE.sRGBEncoding;
+        renderer.localClippingEnabled = true;
+        stageEl.insertBefore(renderer.domElement, stageEl.firstChild);
+
+        var scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x0c0f13);
+        scene.fog = new THREE.Fog(0x0c0f13, 190, 320);
+
+        /* 金属の映り込み用に、明暗のある小部屋シーンを PMREM 化して環境マップにする
+           （three の RoomEnvironment と同じ役割をクラシックビルドで再現） */
+        (function setEnvironment() {
+          var env = new THREE.Scene();
+          var geo = new THREE.BoxGeometry(1, 1, 1);
+          function panel(w, h, d, x, y, z, r, g, b) {
+            var m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial());
+            m.material.color.setRGB(r, g, b);
+            m.scale.set(w, h, d);
+            m.position.set(x, y, z);
+            env.add(m);
+          }
+          panel(24, 0.5, 24, 0, 14, 0, 14, 14, 14);        // 天井の強い光
+          panel(10, 8, 0.5, -13, 6, 0, 3.2, 3.6, 4.2);     // 左の冷たい光
+          panel(10, 8, 0.5, 13, 6, 0, 4.4, 3.4, 2.4);      // 右の暖かい光
+          panel(16, 6, 0.5, 0, 5, -13, 2.2, 2.4, 2.8);     // 背面
+          panel(16, 6, 0.5, 0, 5, 13, 1.1, 1.1, 1.2);      // 前面（弱く）
+          panel(24, 0.5, 24, 0, -6, 0, 0.35, 0.35, 0.38);  // 床の反射
+          var pmrem = new THREE.PMREMGenerator(renderer);
+          scene.environment = pmrem.fromScene(env, 0.04).texture;
+          pmrem.dispose();
+        })();
+
+        var camera = new THREE.PerspectiveCamera(38, 1, 0.5, 600);
+        camera.position.set(58, 52, 74);
+
+        var controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.target.set(0, 24, 0);
+        applyControlSpec(controls, camera, renderer);
+        applyQueryParams({ press: 'press-slider' });
+        applyLiveParams({ press: 'press-slider' });
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.06;
+        controls.minDistance = 35;
+        controls.maxDistance = 220;
+        controls.maxPolarAngle = Math.PI * 0.52;
+
+        var key = new THREE.DirectionalLight(0xffffff, 1.6);
+        key.position.set(38, 68, 30);
+        key.castShadow = true;
+        key.shadow.mapSize.set(2048, 2048);
+        key.shadow.camera.left = -62; key.shadow.camera.right = 62;
+        key.shadow.camera.top = 62; key.shadow.camera.bottom = -62;
+        key.shadow.camera.far = 220;
+        key.shadow.bias = -0.0004;
+        scene.add(key);
+        scene.add(new THREE.HemisphereLight(0xbccbd8, 0x14161a, 0.35));
+        var rim = new THREE.DirectionalLight(0x9fb6cc, 0.5);
+        rim.position.set(-50, 30, -40);
+        scene.add(rim);
+
+        /* --- 断面クリッピング（臼まわりだけ手前を切り取る） --- */
+        var cutPlane = new THREE.Plane(new THREE.Vector3(0, 0, -1), 1.5);
+        cut.plane = cutPlane;
+        function cutMat(m) { m.clippingPlanes = [cutPlane]; return m; }
+
+        /* --- マテリアル --- */
+        var matPunch = new THREE.MeshStandardMaterial({ color: 0xd6dbe0, metalness: 1.0, roughness: 0.2, envMapIntensity: 1.15 });
+        var matDie   = cutMat(new THREE.MeshStandardMaterial({ color: 0x99a1a9, metalness: 1.0, roughness: 0.34, side: THREE.DoubleSide }));
+        var matTable = cutMat(new THREE.MeshStandardMaterial({ color: 0x767e87, metalness: 1.0, roughness: 0.42, side: THREE.DoubleSide }));
+        var matHouse = cutMat(new THREE.MeshStandardMaterial({ color: 0x49505a, metalness: 0.95, roughness: 0.55, side: THREE.DoubleSide }));
+        var matBase  = cutMat(new THREE.MeshStandardMaterial({ color: 0x33383f, metalness: 0.9, roughness: 0.6 }));
+        var matShoe  = cutMat(new THREE.MeshStandardMaterial({ color: 0x5d646d, metalness: 0.95, roughness: 0.48 }));
+        var matPowder = new THREE.MeshStandardMaterial({ color: 0x7fb2e0, metalness: 0.0, roughness: 0.95, transparent: true });
+        var matCap = new THREE.MeshStandardMaterial({ color: 0x7fb2e0, metalness: 0.0, roughness: 0.95, transparent: true });
+
+        var COL_POWDER = new THREE.Color(0x7fb2e0);
+        var COL_TAB_LO = new THREE.Color(0x74a9db);
+        var COL_TAB_HI = new THREE.Color(0x2e5c8f);
+
+        /* --- 地面 --- */
+        var ground = new THREE.Mesh(
+          new THREE.CircleGeometry(130, 64),
+          new THREE.MeshStandardMaterial({ color: 0x111419, metalness: 0, roughness: 0.96 })
+        );
+        ground.rotation.x = -Math.PI / 2;
+        ground.receiveShadow = true;
+        scene.add(ground);
+
+        /* --- 杵: IPT-B系プロファイル（半径, 杵面からの高さ）を LatheGeometry で --- */
+        var PUNCH_PROFILE = [
+          [0, 0], [5.6, 0], [6.25, 0.7], [6.25, 7], [6.25, 12], [8.2, 15],
+          [11.875, 19], [11.875, 48], [11, 52], [15.875, 56], [15.875, 66], [14.2, 68], [0, 68]
+        ];
+        var punchPts = PUNCH_PROFILE.map(function (pr) { return new THREE.Vector2(pr[0], pr[1]); });
+        var punchGeo = new THREE.LatheGeometry(punchPts, 64);
+
+        // 上杵: 杵面が下（ローカル原点＝杵面、本体は +y）
+        var upperGroup = new THREE.Group();
+        var upperPunch = new THREE.Mesh(punchGeo, matPunch);
+        upperPunch.castShadow = true;
+        upperGroup.add(upperPunch);
+        var shank = new THREE.Mesh(new THREE.CylinderGeometry(10.5, 10.5, 46, 48), matPunch);
+        shank.position.y = 68 + 23;
+        shank.castShadow = true;
+        upperGroup.add(shank);
+        var ram = new THREE.Mesh(new THREE.CylinderGeometry(15, 15, 7, 48), matHouse);
+        ram.position.y = 68 + 46 + 3.5;
+        ram.castShadow = true;
+        upperGroup.add(ram);
+        scene.add(upperGroup);
+
+        // 下杵: 杵面が上（形状を上下反転し、原点＝杵面、本体は -y）
+        var lowerGeo = punchGeo.clone();
+        lowerGeo.rotateX(Math.PI);
+        var lowerGroup = new THREE.Group();
+        var lowerPunch = new THREE.Mesh(lowerGeo, matPunch);
+        lowerPunch.castShadow = true;
+        lowerGroup.add(lowerPunch);
+        scene.add(lowerGroup);
+
+        /* --- 臼・ダイテーブル・ハウジング・ベース --- */
+        function latheFrom(pairs, mat) {
+          var m = new THREE.Mesh(
+            new THREE.LatheGeometry(pairs.map(function (pr) { return new THREE.Vector2(pr[0], pr[1]); }), 96), mat);
+          m.castShadow = true; m.receiveShadow = true;
+          return m;
+        }
+        // 臼: ボア半径 6.4、上面 y=22
+        scene.add(latheFrom([[6.4, 0], [17, 0], [17, 22], [6.4, 22], [6.4, 0]], matDie));
+        // ダイテーブル: 臼の外側を囲むリング、上面は臼と同一面
+        scene.add(latheFrom([[17, 18], [46, 18], [46, 22], [17, 22], [17, 18]], matTable));
+        // 下部ハウジング
+        scene.add(latheFrom([[17.2, 0], [23.5, 0], [23.5, 18], [17.2, 18], [17.2, 0]], matHouse));
+        // ベース
+        var base = new THREE.Mesh(new THREE.CylinderGeometry(31, 33, 2.4, 72), matBase);
+        base.position.y = 1.2;
+        base.castShadow = true; base.receiveShadow = true;
+        scene.add(base);
+        // テーブルのボルト
+        var boltGeo = new THREE.CylinderGeometry(2.1, 2.1, 1.6, 6);
+        for (var bi = 0; bi < 6; bi++) {
+          var ba = (bi / 6) * Math.PI * 2 + 0.26;
+          var bolt = new THREE.Mesh(boltGeo, matHouse);
+          bolt.position.set(Math.cos(ba) * 36, 22.6, Math.sin(ba) * 36);
+          bolt.castShadow = true;
+          scene.add(bolt);
+        }
+
+        /* --- 粉体／錠剤の柱と、キャッピングの上層 --- */
+        var colGeo = new THREE.CylinderGeometry(6.0, 6.0, 1, 48);
+        colGeo.translate(0, 0.5, 0);   // 原点を底面に
+        var column = new THREE.Mesh(colGeo, matPowder);
+        column.castShadow = true;
+        scene.add(column);
+        var capMesh = new THREE.Mesh(colGeo, matCap);
+        capMesh.castShadow = true;
+        capMesh.visible = false;
+        scene.add(capMesh);
+
+        /* --- すり切りで出る余分な粉の山 --- */
+        var matMound = new THREE.MeshStandardMaterial({ color: 0x7fb2e0, metalness: 0, roughness: 1, transparent: true });
+        var moundMesh = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), matMound);
+        moundMesh.castShadow = true;
+        moundMesh.visible = false;
+        scene.add(moundMesh);
+
+        /* --- 搬出シュート（テーブルの左端の下）: シューに押し出された錠剤の落ち先 --- */
+        var matChute = new THREE.MeshStandardMaterial({ color: 0x49505a, metalness: 0.95, roughness: 0.55 });
+        var chuteGroup = new THREE.Group();
+        chuteGroup.position.set(-56, 13, 0);
+        chuteGroup.rotation.z = 0.675;
+        var chRamp = new THREE.Mesh(new THREE.BoxGeometry(26, 1.6, 14), matChute);
+        chRamp.castShadow = true; chRamp.receiveShadow = true;
+        chuteGroup.add(chRamp);
+        var chRailGeo = new THREE.BoxGeometry(26, 3, 1.1);
+        var chRailL = new THREE.Mesh(chRailGeo, matChute); chRailL.position.set(0, 1.6, 6.4); chuteGroup.add(chRailL);
+        var chRailR = new THREE.Mesh(chRailGeo, matChute); chRailR.position.set(0, 1.6, -6.4); chuteGroup.add(chRailR);
+        scene.add(chuteGroup);
+        var binMesh = new THREE.Mesh(new THREE.BoxGeometry(16, 10, 16), matChute);
+        binMesh.position.set(-73, 5, 0);
+        binMesh.castShadow = true; binMesh.receiveShadow = true;
+        scene.add(binMesh);
+
+        /* --- フィードシュー --- */
+        var shoe = new THREE.Group();
+        var shoeBox = new THREE.Mesh(new THREE.BoxGeometry(24, 6.5, 19), matShoe);
+        shoeBox.position.y = 25.6;
+        shoeBox.castShadow = true;
+        shoe.add(shoeBox);
+        var hopper = new THREE.Mesh(new THREE.CylinderGeometry(4.6, 7.4, 9, 40), matShoe);
+        hopper.position.y = 33.3;
+        hopper.castShadow = true;
+        shoe.add(hopper);
+        scene.add(shoe);
+
+        /* --- 充填中の粉の流れ（パーティクル） --- */
+        var P_COUNT = 110;
+        var pPos = new Float32Array(P_COUNT * 3);
+        var pSpeed = new Float32Array(P_COUNT);
+        for (var pi = 0; pi < P_COUNT; pi++) {
+          var pr2 = Math.sqrt(Math.random()) * 4.6, pa = Math.random() * Math.PI * 2;
+          pPos[pi * 3] = Math.cos(pa) * pr2;
+          pPos[pi * 3 + 1] = 12 + Math.random() * 14;
+          pPos[pi * 3 + 2] = Math.sin(pa) * pr2;
+          pSpeed[pi] = 20 + Math.random() * 16;
+        }
+        var pGeo = new THREE.BufferGeometry();
+        pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+        var particles = new THREE.Points(pGeo, new THREE.PointsMaterial({
+          color: 0x8fbae6, size: 0.85, sizeAttenuation: true, transparent: true, opacity: 0.9
+        }));
+        particles.visible = false;
+        scene.add(particles);
+
+        /* --- リサイズ --- */
+        function resize() {
+          var w = stageEl.clientWidth, h = stageEl.clientHeight;
+          if (!w || !h) return;
+          renderer.setSize(w, h);
+          camera.aspect = w / h;
+          camera.updateProjectionMatrix();
+        }
+        if (typeof ResizeObserver !== 'undefined') new ResizeObserver(resize).observe(stageEl);
+        window.addEventListener('resize', resize);
+        resize();
+
+        /* --- 描画ループ --- */
+        var cycleTime = 0, prevT = 0, lastNow = performance.now();
+        var tmpCol = new THREE.Color();
+        var lastPhaseId = '';
+        function frame(now) {
+          requestAnimationFrame(frame);
+          var dt = Math.min((now - lastNow) / 1000, 0.05);
+          lastNow = now;
+          if (playing) cycleTime += dt;
+          var t = (cycleTime % CYCLE_SEC) / CYCLE_SEC;
+          if (t < prevT) { latched = { pressure: pending.pressure, state: pending.state }; refreshLatched(); }   // サイクル開始でラッチ
+          prevT = t;
+
+          var s = pressCycle(t, { T: thicknessFromPressure(latched.pressure), state: latched.state });
+
+          upperGroup.position.y = s.upperY;
+          lowerGroup.position.y = s.lowerY;
+          shoe.position.x = s.shoeX;
+
+          column.visible = s.colVisible;
+          column.position.set(s.colX, s.colB, 0);
+          column.scale.set(1, Math.max(s.colH, 0.001), 1);
+          column.rotation.z = s.colRotZ;
+          matPowder.opacity = s.colOpacity;
+
+          capMesh.visible = s.cap.visible;
+          if (s.cap.visible) {
+            capMesh.position.set(0, s.cap.bottom, s.cap.z || 0);
+            capMesh.scale.set(1, s.cap.h, 1);
+            matCap.opacity = s.cap.opacity;
+          }
+
+          moundMesh.visible = s.mound.visible;
+          if (s.mound.visible) {
+            moundMesh.position.set(s.mound.x, s.mound.y + 0.25, 0);
+            moundMesh.scale.set(3.2 * s.mound.s, 1.15 * s.mound.s, 2.6 * s.mound.s);
+            matMound.opacity = s.mound.opacity;
+          }
+
+          // 粉→錠剤の色と粗さ（締まり具合は圧でも変わる）
+          var pn = (latched.pressure - 4) / 20;
+          tmpCol.copy(COL_TAB_LO).lerp(COL_TAB_HI, pn);
+          matPowder.color.copy(COL_POWDER).lerp(tmpCol, s.compact);
+          matPowder.roughness = lerp(0.95, lerp(0.72, 0.3, pn), s.compact);
+          matCap.color.copy(matPowder.color);
+          matCap.roughness = matPowder.roughness;
+
+          // 充填パーティクル
+          particles.visible = s.particles && playing;
+          if (particles.visible) {
+            var arr = pGeo.attributes.position.array;
+            for (var i = 0; i < P_COUNT; i++) {
+              arr[i * 3 + 1] -= pSpeed[i] * dt;
+              if (arr[i * 3 + 1] < s.powderTop + 0.3) {
+                var rr = Math.sqrt(Math.random()) * 4.6, ra = Math.random() * Math.PI * 2;
+                arr[i * 3] = Math.cos(ra) * rr;
+                arr[i * 3 + 1] = 24.5 + Math.random() * 2.5;
+                arr[i * 3 + 2] = Math.sin(ra) * rr;
+              }
+            }
+            pGeo.attributes.position.needsUpdate = true;
+          }
+
+          // HUD
+          $('cyclebar-fill').style.transform = 'scaleX(' + t + ')';
+          if (s.phase.id !== lastPhaseId) {
+            lastPhaseId = s.phase.id;
+            $('hud-phase').textContent = s.phaseName;
+            var idx = PHASES.indexOf(s.phase);
+            stepEls.forEach(function (el, i) {
+              el.classList.toggle('on', i === idx);
+              el.classList.toggle('done', i < idx);
+            });
+          }
+
+          controls.update();
+          renderer.render(scene, camera);
+        }
+        requestAnimationFrame(frame);
+      }
+      })();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,1203 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>フィルムコーティング3D試作</title>
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+
+      :root {
+        --bg: #eef0f3;
+        --panel: #ffffff;
+        --panel-2: #f4f5f7;
+        --ink: #1c2430;
+        --ink-2: #55606e;
+        --line: #d7dce2;
+        --accent: #d95f83;
+        --accent-soft: #fbe3ea;
+        --peach: #f4a259;
+        --good: #1e9e6a;
+        --warn: #d98a04;
+        --bad: #d64545;
+        --chip: #eef1f4;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0d1117;
+          --panel: #161c24;
+          --panel-2: #1c242e;
+          --ink: #e8edf2;
+          --ink-2: #9aa7b4;
+          --line: #2b3542;
+          --accent: #ef7d9b;
+          --accent-soft: #3a2230;
+          --peach: #f4a259;
+          --good: #3fce8f;
+          --warn: #f0b13e;
+          --bad: #ff7070;
+          --chip: #232d38;
+        }
+      }
+
+      html, body { height: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Yu Gothic", "Noto Sans JP", sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      .wrap {
+        max-width: 1440px;
+        margin: 0 auto;
+        padding: 14px 16px 20px;
+      }
+      header.top {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 8px 14px;
+        margin-bottom: 10px;
+      }
+      header.top h1 {
+        font-size: 22px;
+        margin: 0;
+        letter-spacing: .02em;
+      }
+      .badge {
+        background: var(--peach);
+        color: #231303;
+        font-weight: 700;
+        font-size: 12.5px;
+        padding: 3px 10px;
+        border-radius: 999px;
+      }
+      .pc-note {
+        color: var(--ink-2);
+        font-size: 13px;
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 330px;
+        gap: 14px;
+        align-items: start;
+      }
+      @media (max-width: 900px) {
+        .layout { grid-template-columns: 1fr; }
+      }
+      .stage {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        overflow: hidden;
+      }
+      #view {
+        position: relative;
+        width: 100%;
+        height: min(68vh, 640px);
+        min-height: 380px;
+        touch-action: none;
+      }
+      #view canvas { display: block; }
+      .stage .caption {
+        padding: 10px 14px 12px;
+        font-size: 13.5px;
+        line-height: 1.7;
+        color: var(--ink-2);
+        border-top: 1px solid var(--line);
+      }
+      .stage .caption b { color: var(--ink); }
+      .panel {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 14px 16px 16px;
+      }
+      .panel h2 {
+        font-size: 13px;
+        margin: 0 0 10px;
+        color: var(--ink-2);
+        letter-spacing: .08em;
+      }
+      .panel section + section { margin-top: 18px; }
+      .ctl { margin-bottom: 14px; }
+      .ctl:last-child { margin-bottom: 0; }
+      .ctl .row {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin-bottom: 2px;
+      }
+      .ctl label { font-size: 14.5px; font-weight: 600; }
+      .ctl .val {
+        font-variant-numeric: tabular-nums;
+        font-weight: 700;
+        color: var(--accent);
+        font-size: 15px;
+      }
+      .ctl .val small { color: var(--ink-2); font-weight: 400; font-size: 11.5px; margin-left: 2px; }
+      .ctl .hint { font-size: 12px; color: var(--ink-2); line-height: 1.5; margin-top: 2px; }
+      input[type="range"] {
+        width: 100%;
+        accent-color: var(--accent);
+        height: 32px;
+        cursor: pointer;
+      }
+      .presets { display: flex; flex-wrap: wrap; gap: 8px; }
+      .presets button, .reset-btn {
+        border: 1px solid var(--line);
+        background: var(--chip);
+        color: var(--ink);
+        border-radius: 9px;
+        padding: 6px 12px;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        min-height: 36px;
+      }
+      .presets button:hover, .reset-btn:hover { border-color: var(--accent); }
+      .reset-btn { width: 100%; margin-top: 10px; background: var(--accent-soft); }
+      .readout {
+        background: var(--panel-2);
+        border-radius: 10px;
+        padding: 10px 12px;
+      }
+      .readout .rrow {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        padding: 3px 0;
+        font-size: 13.5px;
+      }
+      .readout .rrow .rv {
+        font-variant-numeric: tabular-nums;
+        font-weight: 700;
+        font-size: 15px;
+      }
+      .readout .rrow .rv small { color: var(--ink-2); font-weight: 400; font-size: 11px; }
+      .bar {
+        position: relative;
+        height: 10px;
+        border-radius: 5px;
+        background: linear-gradient(to right, #e8c96a 0%, #e8c96a 30%, #7fc98f 30%, #7fc98f 58%, #e2703a 58%, #d64545 78%, #d64545 100%);
+        margin: 6px 0 2px;
+        opacity: .9;
+      }
+      .bar .marker {
+        position: absolute;
+        top: -4px;
+        width: 4px;
+        height: 18px;
+        border-radius: 2px;
+        background: var(--ink);
+        transform: translateX(-2px);
+        transition: left .18s linear;
+      }
+      .bar-labels {
+        display: flex;
+        justify-content: space-between;
+        font-size: 10.5px;
+        color: var(--ink-2);
+      }
+      #status {
+        border-radius: 10px;
+        padding: 10px 12px;
+        font-size: 14px;
+        font-weight: 700;
+        line-height: 1.55;
+        background: var(--accent-soft);
+        color: var(--ink);
+      }
+      #status small { display: block; font-weight: 400; font-size: 12.5px; color: var(--ink-2); margin-top: 2px; }
+      #status.good { background: rgba(30, 158, 106, .14); }
+      #status.warn { background: rgba(217, 138, 4, .16); }
+      #status.bad  { background: rgba(214, 69, 69, .15); }
+      .legend { font-size: 12.5px; color: var(--ink-2); line-height: 1.65; }
+      .legend .sw {
+        display: inline-block;
+        width: 14px; height: 14px;
+        border-radius: 50%;
+        vertical-align: -2px;
+        margin-right: 5px;
+        border: 1px solid rgba(0,0,0,.18);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="top">
+        <h1>フィルムコーティング3D試作</h1>
+        <span class="badge">コーティングパン</span>
+        <span class="pc-note">錠剤づくりゲームの工程3D試作・第3弾です。<b>PCでの閲覧がおすすめです</b>（ドラッグで回転、ホイールで拡大）。</span>
+      </header>
+
+      <div class="layout">
+        <div class="stage">
+          <div id="view" aria-label="コーティングパンの3D表示"></div>
+          <div class="caption">
+            傾いたパンが回転し、錠剤は壁に持ち上げられては表面を転がり落ちる（カスケード）。
+            手前のスプレーガンの霧は、パン内の錠剤層に当たって染めていきます。ガンの先端では、液が細い流れから細かい霧へと砕ける<b>アトマイズ</b>の様子も再現しています。<b>アトマイズ圧</b>を下げると霧が粗くなってまだらに乗り（オレンジピール）、上げすぎたり給気温度が高すぎたりすると、霧が錠剤に届く前に乾いて粉っぽくなります（噴霧乾燥・ダスティング）。
+            <b>給気温度</b>が乾燥能力を決めます。錠剤は<b>白 → まだら → 淡いピーチ〜ピンクの膜色</b>へ少しずつ染まってツヤが出ます。
+            スプレーが乾燥に勝ちすぎると錠剤同士がくっついて<b>双子錠</b>になり、バランスが崩れると表面が荒れてツヤが消えます。
+          </div>
+        </div>
+
+        <aside class="panel">
+          <section>
+            <h2>パラメーター（入力）</h2>
+
+            <div class="ctl">
+              <div class="row"><label for="rpm">パン回転数</label><span class="val"><span id="rpmVal">10</span><small>rpm</small></span></div>
+              <input type="range" id="rpm" min="3" max="18" step="0.5" value="10" />
+              <div class="hint">錠剤の転がり方そのもの。9〜12rpmが滝のように流れる（カスケーディング）帯で、遅すぎると滑り落ちるだけ（スライディング）でムラ・双子化、速すぎると放り投げられて摩損・皮膜の擦れが増えます。</div>
+            </div>
+
+            <div class="ctl">
+              <div class="row"><label for="spray">スプレー速度</label><span class="val"><span id="sprayVal">20</span><small>g/min</small></span></div>
+              <input type="range" id="spray" min="5" max="40" step="1" value="20" />
+              <div class="hint">ミストの濃さと、色の付き方の速さ。欲張って速く吹くほど濡らしすぎで双子化・剥がれ。アトマイズと給気温度との釣り合いで決まります。</div>
+            </div>
+
+            <div class="ctl">
+              <div class="row"><label for="atom">アトマイズ圧（霧の細かさ）</label><span class="val"><span id="atomVal">0.25</span><small>MPa</small></span></div>
+              <input type="range" id="atom" min="0.10" max="0.40" step="0.01" value="0.25" />
+              <div class="hint">霧の液滴の大きさが目で見て変わります。低いと霧が粗く大きな液滴がまだらに落ちてオレンジピール・過湿側へ、高いと細かくなりすぎて錠剤に届く前に乾く（噴霧乾燥）側へ倒れます。</div>
+            </div>
+
+            <div class="ctl">
+              <div class="row"><label for="temp">給気温度</label><span class="val"><span id="tempVal">60</span><small>℃</small></span></div>
+              <input type="range" id="temp" min="40" max="80" step="1" value="60" />
+              <div class="hint">乾燥能力そのもの。濡れ収支は「スプレー − 乾燥（温度）」。上げすぎると液滴が届く前に乾くダスティング帯に入ります。</div>
+            </div>
+
+            <div class="presets">
+              <button type="button" id="presetStd">標準条件</button>
+              <button type="button" id="presetWet">過湿（双子錠ねらい）</button>
+              <button type="button" id="presetDry">噴霧乾燥（ダスティング）</button>
+              <button type="button" id="presetCoarse">粗い霧（オレンジピール）</button>
+            </div>
+            <button type="button" class="reset-btn" id="resetBtn">白い素錠に戻す（リセット）</button>
+          </section>
+
+          <section>
+            <h2>状態の読み出し（出力）</h2>
+            <div class="readout">
+              <div class="rrow"><span>膜の付き具合（平均）</span><span class="rv"><span id="covVal">0</span><small> %</small></span></div>
+              <div class="rrow"><span>均一さの目安</span><span class="rv"><span id="uniVal">—</span><small> %</small></span></div>
+              <div class="rrow"><span>ツヤ（光沢）</span><span class="rv"><span id="glossVal">0</span><small> %</small></span></div>
+              <div class="rrow"><span>双子錠</span><span class="rv"><span id="twinVal">0</span><small> 組</small></span></div>
+              <div style="margin-top:6px; font-size:13.5px;">水分バランス（パンの湿り具合）</div>
+              <div class="bar"><div class="marker" id="moistMarker" style="left:40%"></div></div>
+              <div class="bar-labels"><span>乾きすぎ</span><span>ちょうどよい</span><span>過湿</span></div>
+            </div>
+          </section>
+
+          <section>
+            <h2>いま起きていること</h2>
+            <div id="status" class="good">順調にコーティング中<small>ミストがかかった錠剤から少しずつ膜色に染まっていきます。</small></div>
+          </section>
+
+          <section>
+            <h2>色とツヤの見方</h2>
+            <div class="legend">
+              <span class="sw" style="background:#f5f2ec"></span>素錠（白）　
+              <span class="sw" style="background:#f6c9a3"></span>膜が付き始め（まだら）　
+              <span class="sw" style="background:#f191b2"></span>膜が均一（ピンク）<br />
+              ツヤツヤ＝膜がなめらかに乾いた証拠。マットで粉っぽい＝表面が荒れた状態です。くっついた双子錠はそのまま転がり続けます。
+            </div>
+          </section>
+        </aside>
+      </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+      <script src="controls-spec.js"></script>
+    <script>
+    (function () {
+      'use strict';
+
+      // ==== MODEL BEGIN ====
+      // プロセスモデルと噴霧ジオメトリ（純粋関数のみ。数値検証ハーネスがこの区間を抽出して実行する）
+      // panPos / panRotX は panFrame の position / rotation.x と一致させること。
+      var MODEL = {
+        panPos: [0.35, 2.45, 0],
+        panRotX: -0.55,
+        panR: 2.15,
+        // ガンはパン口の上寄り（実機の前面ドア上部の配置）に置き、実際の錠剤インスタンスの重心へ斜め下に吹く。
+        // targetLocal は錠剤の配置式（2相循環）をサンプリングして測った実重心。肩を持ち上げてカスケードを
+        // 斜め落下の軌跡に作り替えた新しい配置に合わせて実測し直した（サンプル200,000点）。
+        // bedRadii は実錠剤の広がり（各軸の半幅×1.12）。噴霧の到達域として層の縁の錠剤まで含めた大きさで、
+        // 約9割の錠剤がこの中に入る。到達確認（終端→最寄りの実錠剤）は従来水準を維持している。
+        gunPos: [0.8, 3.15, 2.4],
+        targetLocal: [-0.68, -1.33, -0.04],
+        bedRadii: [1.20, 0.74, 0.56],
+        nozzleOffset: 0.68,
+        tiltDeg: 10,
+        aimLocalDy: -0.46,
+        fanX: 0.195,
+        fanY: 0.124,
+        mistSpeedMin: 5.0,
+        mistSpeedMax: 6.4,
+        mistDrag: 1.1,
+        reachFactor: 0.70,
+        twinThreshold: 0.62
+      };
+      function clamp01(x) { return x < 0 ? 0 : (x > 1 ? 1 : x); }
+      function sprayNOf(spray) { return spray / 40; }
+      function tempNOf(temp) { return (temp - 40) / 40; }
+      function atomNOf(atom) { return (atom - 0.10) / 0.30; }
+      // 液滴指標（ゲームと同じ「流量÷アトマイズ」の考え方）。大きいほど霧が粗い
+      function dropletIndex(spray, atom) { return spray / (atom * 100); }
+      function coarseFactor(spray, atom) { return clamp01((dropletIndex(spray, atom) - 0.9) / 1.6); }
+      // 飛行中に乾く度合い（アトマイズ高×高温で大きい＝噴霧乾燥側）
+      function flightDry(atom, temp) { return atomNOf(atom) * (0.35 + 0.65 * tempNOf(temp)); }
+      // 錠剤に実際に届くスプレー量（細かすぎる霧は届く前に乾く）
+      function effSpray(spray, atom, temp) { return sprayNOf(spray) * (1 - 0.55 * flightDry(atom, temp)); }
+      // 乾燥能力は給気温度で効く（ゲームのFCと同じ）
+      function dryingCap(temp) { return 0.25 + tempNOf(temp) * 1.1; }
+      // 湿り具合の目標値: スプレーに増・温度に減・アトマイズに減（粗い霧は局所過湿で押し上げ）
+      function moistureTarget(spray, atom, temp) {
+        return clamp01(0.16 + effSpray(spray, atom, temp) * 0.95 - dryingCap(temp) * 0.30 + coarseFactor(spray, atom) * 0.20);
+      }
+      // 表面の荒れ目標値: 粗い霧（オレンジピール）と噴霧乾燥（ダスティング）の両側で上がる
+      function roughnessTarget(spray, atom, temp) {
+        var dust = Math.pow(flightDry(atom, temp), 1.6) * Math.min(1, sprayNOf(spray) * 2.5);
+        return clamp01(0.06 + coarseFactor(spray, atom) * 0.8 + dust * 0.7);
+      }
+      // --- 噴霧ジオメトリ（three.jsなしで計算できる純粋版） ---
+      function mRotX(p, a) {
+        var c = Math.cos(a), s = Math.sin(a);
+        return [p[0], p[1] * c - p[2] * s, p[1] * s + p[2] * c];
+      }
+      function mAdd(a, b) { return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; }
+      function mSub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
+      function mScale(a, k) { return [a[0] * k, a[1] * k, a[2] * k]; }
+      function mDot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+      function mCross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+      function mNorm(a) { var l = Math.sqrt(mDot(a, a)) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }
+      function mLen(a) { return Math.sqrt(mDot(a, a)); }
+      function sprayGeometry() {
+        var targetWorld = mAdd(MODEL.panPos, mRotX(MODEL.targetLocal, MODEL.panRotX));
+        // 狙いの基点は重心より aimLocalDy だけ下げ、軸を起こしても噴霧が錠剤層の範囲内に収まるようにする
+        var aimWorld = mAdd(MODEL.panPos, mRotX([MODEL.targetLocal[0], MODEL.targetLocal[1] + MODEL.aimLocalDy, MODEL.targetLocal[2]], MODEL.panRotX));
+        var dir = mNorm(mSub(aimWorld, MODEL.gunPos));
+        var nozzle = mAdd(MODEL.gunPos, mScale(dir, MODEL.nozzleOffset));
+        var F = mNorm(mSub(aimWorld, nozzle));
+        var R = mNorm(mCross(F, [0, 1, 0]));
+        var U = mCross(R, F);
+        // 噴霧軸を tiltDeg だけ起こす（錠剤層重心への直線より少し上向きに吹く。ユーザーの見た目の指示）
+        var tilt = MODEL.tiltDeg * Math.PI / 180;
+        var Ft = mNorm(mAdd(mScale(F, Math.cos(tilt)), mScale(U, Math.sin(tilt))));
+        var Ut = mCross(R, Ft);
+        return { targetWorld: targetWorld, nozzle: nozzle, F: Ft, R: R, U: Ut, len: mLen(mSub(targetWorld, nozzle)) };
+      }
+      function panLocalOf(world) {
+        return mRotX(mSub(world, MODEL.panPos), -MODEL.panRotX);
+      }
+      function localToWorld(p) {
+        return mAdd(MODEL.panPos, mRotX(p, MODEL.panRotX));
+      }
+      // reposeOf: ライドで錠剤が持ち上がる肩の角度（0=最下点からの振れ）。以前は浅く、肩が低かったため
+      // カスケードが横移動に見えた。肩を高く持ち上げるよう引き上げた（rpm10で 0.78→1.11 rad）。
+      function reposeOf(rpm) { return 0.98 + rpm * 0.013; }
+      // 錠剤の循環は2相に分ける: ライド（パンと一体で壁に沿って上昇）→ カスケード（自由表面の斜面を転がり落ちる）
+      // toeOf: カスケードが終わってライドに戻る角度（0=最下点, +側が裾）。肩（-repose）より小さいので弦は右下がりの斜面になる
+      function toeOf(layer) { return 0.22 - layer * 0.10; }
+      function rideRadius(layer) { return MODEL.panR - 0.22 - layer * 0.55; }
+      function shoulderPos(layer, rpm) {
+        var r = rideRadius(layer), rp = reposeOf(rpm);
+        return [-Math.sin(rp) * r, -Math.cos(rp) * r];
+      }
+      function toePos(layer) {
+        var r = rideRadius(layer), t = toeOf(layer);
+        return [Math.sin(t) * r, -Math.cos(t) * r];
+      }
+      // カスケードの落下軌跡: 肩から斜め下43°へ放たれる2次ベジェ曲線（制御点は肩から落下方向へ進めた点）。
+      // 以前の「肩→裾の弦を直進」は落差0.51・水平1.78で角度16°しかなく、横移動に見えた。ベジェにすると
+      // 序盤は急な斜め落下（43°）→ 裾に近づくと斜面に沿って緩やかになり、錠剤層の上面が急な斜面として読める。
+      var CASCADE_FALL_DEG = 43, CASCADE_CTRL = 0.50;
+      function cascadeCtrl(S, T, rpm) {
+        var dx = T[0] - S[0], dy = T[1] - S[1];
+        var L = Math.sqrt(dx * dx + dy * dy) || 1;
+        var th = CASCADE_FALL_DEG * Math.PI / 180;
+        var k = CASCADE_CTRL + Math.max(0, rpm - 13.5) * 0.03; // カタラクティングでは少し遠くへ放る
+        return [S[0] + Math.cos(th) * L * k, S[1] - Math.sin(th) * L * k];
+      }
+      function cascadePoint(S, C, T, u) {
+        var w = 1 - u;
+        return [w * w * S[0] + 2 * w * u * C[0] + u * u * T[0],
+                w * w * S[1] + 2 * w * u * C[1] + u * u * T[1]];
+      }
+      // 錠剤1個のパン内ローカル座標（ページの配置と同一式。カスケード中の小さな跳ね±0.015だけページ側で足す）
+      // mode='ride': s=phi（壁の円弧上を上昇） / mode='cascade': s=q∈[0,1]（肩から斜め下へ落ちるベジェ軌跡）
+      function tabletLocalPos(mode, s, layer, zBase, rpm) {
+        var r = rideRadius(layer);
+        if (mode === 'ride') {
+          return [Math.sin(s) * r, -Math.cos(s) * r, zBase];
+        }
+        var S = shoulderPos(layer, rpm), T = toePos(layer);
+        var C = cascadeCtrl(S, T, rpm);
+        var u = Math.max(0, Math.min(1, s));
+        var pt = cascadePoint(S, C, T, u);
+        var x = pt[0], y = pt[1];
+        var bulge = Math.sin(u * Math.PI);
+        var mx = (S[0] + T[0]) / 2, my = (S[1] + T[1]) / 2;
+        var ml = Math.sqrt(mx * mx + my * my) || 1;
+        var throwH = Math.max(0, rpm - 13.5) * 0.05; // カタラクティングでは表面から放物線状に離れる
+        x += (-mx / ml) * bulge * throwH;
+        y += (-my / ml) * bulge * throwH;
+        return [x, y, zBase + bulge * 0.15];
+      }
+      // 錠剤の状態機械（ページの animate と同一。st={state,phi,q,qv,spin,layer,zBase} を dt だけ進め、ローカル座標を返す）
+      // ライド: パンと同角速度 omega で壁に沿って上昇し、スピンもパン回転に一致させる（壁に対して滑らない）
+      // カスケード: 肩から斜め下へ落ちる。qv（軌跡パラメータの速度）に重力加速を与え、裾に近づくほど速くなる。
+      // スピンは転がり（軌跡の弧長ベースの速さ / 錠剤半径）に一致させる
+      function advanceTablet(st, dt, rpm) {
+        var omega = rpm * (Math.PI * 2 / 60) * 0.85;
+        var repose = reposeOf(rpm);
+        if (st.state === 'ride') {
+          st.phi -= omega * dt;
+          st.spin -= omega * dt;
+          if (st.phi <= -repose) {
+            st.state = 'cascade'; st.q = 0;
+            st.qv = (0.40 + rpm * 0.02) * (0.8 + st.layer * 0.4); // 肩を離れる初速
+          }
+        } else {
+          var S = shoulderPos(st.layer, rpm), T = toePos(st.layer);
+          var C = cascadeCtrl(S, T, rpm);
+          // ベジェ軌跡の弧長（10分割の折れ線近似）
+          var plen = 0, pvx = S[0], pvy = S[1];
+          for (var sg = 1; sg <= 10; sg++) {
+            var bp = cascadePoint(S, C, T, sg / 10);
+            plen += Math.sqrt((bp[0] - pvx) * (bp[0] - pvx) + (bp[1] - pvy) * (bp[1] - pvy));
+            pvx = bp[0]; pvy = bp[1];
+          }
+          var layerF = 0.8 + st.layer * 0.4;
+          if (st.qv === undefined) st.qv = (0.40 + rpm * 0.02) * layerF * (1 + st.q);
+          st.qv = Math.min(3.2, st.qv + (1.15 + rpm * 0.03) * layerF * dt); // 重力で加速しながら落ちる
+          st.q += st.qv * dt;
+          st.spin -= (st.qv * plen / 0.165) * dt;
+          if (st.q >= 1) { st.state = 'ride'; st.phi = toeOf(st.layer); st.q = 0; st.qv = undefined; }
+        }
+        return tabletLocalPos(st.state, st.state === 'ride' ? st.phi : st.q, st.layer, st.zBase, rpm);
+      }
+      // 霧粒子をページと全く同じ条件で飛ばし、終端から「最も近い実際の錠剤インスタンス」までの距離を測る。
+      // 錠剤は68個の実インスタンス配置（スナップショット）を tabletLocalPos で再現し、25枚の平均を取る。
+      // スナップショットは新しい2相循環（ライド6割／カスケード4割）からサンプリングする。
+      // 終端条件もページと同一: 錠剤層の楕円体に入る（吸収）／reachLen を超える（飛行中に乾燥）／寿命。
+      function mistTabletStats(samples, atom, temp) {
+        var at = (atom === undefined ? 0.25 : atom);
+        var tp = (temp === undefined ? 60 : temp);
+        var g = sprayGeometry();
+        var seed = 424242;
+        function rnd() { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; }
+        var fanScale = 0.8 + 0.45 * atomNOf(at);
+        var reachLen = g.len * (1 - flightDry(at, tp) * MODEL.reachFactor);
+        var dt = 1 / 60;
+        var dists = [];
+        var bed = 0, dry = 0;
+        var perSnap = Math.ceil(samples / 25);
+        var done = 0;
+        while (done < samples) {
+          var tabs = [];
+          for (var ti = 0; ti < 68; ti++) {
+            var layer = rnd();
+            var zBase = -0.5 + rnd() * 0.85;
+            var repose = reposeOf(10);
+            if (rnd() < 0.6) {
+              var phi = -repose + rnd() * (repose + toeOf(layer));
+              tabs.push(localToWorld(tabletLocalPos('ride', phi, layer, zBase, 10)));
+            } else {
+              tabs.push(localToWorld(tabletLocalPos('cascade', rnd(), layer, zBase, 10)));
+            }
+          }
+          for (var n = 0; n < perSnap && done < samples; n++, done++) {
+            var along = 0.34 + rnd() * 0.18;
+            var p = mAdd(g.nozzle, mAdd(mScale(g.F, along),
+              mAdd(mScale(g.R, (rnd() - 0.5) * 0.05), mScale(g.U, (rnd() - 0.5) * 0.05))));
+            var tx = (rnd() - 0.5) * 2 * MODEL.fanX * fanScale;
+            var ty = (rnd() - 0.5) * 2 * MODEL.fanY * fanScale;
+            var d = mNorm(mAdd(g.F, mAdd(mScale(g.R, tx), mScale(g.U, ty))));
+            var v = mScale(d, MODEL.mistSpeedMin + rnd() * (MODEL.mistSpeedMax - MODEL.mistSpeedMin));
+            var life = 0.85 + rnd() * 0.45;
+            var age = 0, reason = 'dry';
+            while (age < life) {
+              p = mAdd(p, mScale(v, dt));
+              v = mScale(v, 1 - MODEL.mistDrag * dt);
+              age += dt;
+              var lp = panLocalOf(p);
+              var ex = (lp[0] - MODEL.targetLocal[0]) / MODEL.bedRadii[0];
+              var ey = (lp[1] - MODEL.targetLocal[1]) / MODEL.bedRadii[1];
+              var ez = (lp[2] - MODEL.targetLocal[2]) / MODEL.bedRadii[2];
+              if (ex * ex + ey * ey + ez * ez < 1) { reason = 'bed'; break; }
+              if (mDot(mSub(p, g.nozzle), g.F) > reachLen + 0.1) { reason = 'dry'; break; }
+            }
+            if (reason === 'bed') bed++; else dry++;
+            var best = 1e9;
+            for (var j = 0; j < tabs.length; j++) {
+              var dd = mLen(mSub(p, tabs[j]));
+              if (dd < best) best = dd;
+            }
+            dists.push(best);
+          }
+        }
+        dists.sort(function (a, b) { return a - b; });
+        var within = function (lim) {
+          var c = 0;
+          for (var q = 0; q < dists.length; q++) if (dists[q] <= lim) c++;
+          return c / dists.length;
+        };
+        return {
+          median: dists[Math.floor(dists.length / 2)],
+          frac30: within(0.30),
+          frac45: within(0.45),
+          bedFrac: bed / samples,
+          dryFrac: dry / samples,
+          sprayLen: g.len
+        };
+      }
+      // ==== MODEL END ====
+
+      // ---------- 基本セットアップ ----------
+      var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      var container = document.getElementById('view');
+      var scene = new THREE.Scene();
+      scene.background = new THREE.Color(dark ? 0x11161d : 0xe9edf1);
+      scene.fog = new THREE.Fog(dark ? 0x11161d : 0xe9edf1, 18, 34);
+
+      var camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
+      camera.position.set(5.6, 3.9, 7.2);
+
+      var renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      container.appendChild(renderer.domElement);
+
+      var controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.target.set(0, 1.9, 0);
+      applyControlSpec(controls, camera, renderer);
+      applyQueryParams({ spray: 'spray', pan: 'rpm', atom: 'atom', temp: 'temp' });
+      applyLiveParams({ spray: 'spray', pan: 'rpm', atom: 'atom', temp: 'temp' });
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.06;
+      controls.maxDistance = 16;
+      controls.minDistance = 3.5;
+
+      var hemi = new THREE.HemisphereLight(0xffffff, dark ? 0x2a3138 : 0x8a939e, 0.75);
+      scene.add(hemi);
+      var key = new THREE.DirectionalLight(0xffffff, 0.95);
+      key.position.set(6, 10, 5);
+      key.castShadow = true;
+      key.shadow.mapSize.set(1024, 1024);
+      scene.add(key);
+      var fill = new THREE.DirectionalLight(0xfff1e0, 0.35);
+      fill.position.set(-6, 4, -3);
+      scene.add(fill);
+      var front = new THREE.PointLight(0xffd9c2, 0.5, 20);
+      front.position.set(0, 3, 6);
+      scene.add(front);
+
+      // 床
+      var floor = new THREE.Mesh(
+        new THREE.CircleGeometry(16, 48),
+        new THREE.MeshStandardMaterial({ color: dark ? 0x1a212a : 0xd6dbe1, roughness: 0.95, metalness: 0 })
+      );
+      floor.rotation.x = -Math.PI / 2;
+      floor.receiveShadow = true;
+      scene.add(floor);
+
+      // ---------- 装置 ----------
+      var steel = new THREE.MeshStandardMaterial({ color: 0xb9c1c9, roughness: 0.38, metalness: 0.85 });
+      var steelDark = new THREE.MeshStandardMaterial({ color: 0x707a84, roughness: 0.5, metalness: 0.8 });
+      var bodyMat = new THREE.MeshStandardMaterial({ color: dark ? 0x39434e : 0x9aa6b1, roughness: 0.55, metalness: 0.4 });
+
+      // 台座と支柱
+      var base = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.35, 3.4), bodyMat);
+      base.position.y = 0.18; base.castShadow = true; base.receiveShadow = true;
+      scene.add(base);
+      var pillar = new THREE.Mesh(new THREE.BoxGeometry(0.7, 2.2, 0.7), bodyMat);
+      pillar.position.set(-2.5, 1.4, -0.9); pillar.castShadow = true;
+      scene.add(pillar);
+      var motor = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 1.1, 24), steelDark);
+      motor.rotation.x = Math.PI / 2 - 0.55;
+      motor.position.set(-1.15, 2.62, -1.55); motor.castShadow = true;
+      scene.add(motor);
+
+      // パン（傾きだけを持つフレーム。錠剤はこの中で重力に対して動く）
+      var PAN_R = 2.15, PAN_D = 1.5;
+      var panFrame = new THREE.Group();
+      panFrame.position.set(0.35, 2.45, 0);
+      panFrame.rotation.x = -0.55; // 開口部が手前上方を向く傾き
+      scene.add(panFrame);
+
+      // 回転するパン本体
+      var panSpin = new THREE.Group();
+      panFrame.add(panSpin);
+      var wall = new THREE.Mesh(
+        new THREE.CylinderGeometry(PAN_R, PAN_R, PAN_D, 56, 1, true),
+        new THREE.MeshStandardMaterial({ color: 0xc7ced6, roughness: 0.32, metalness: 0.9, side: THREE.DoubleSide })
+      );
+      wall.rotation.x = Math.PI / 2;
+      wall.castShadow = true;
+      panSpin.add(wall);
+      var backPlate = new THREE.Mesh(new THREE.CircleGeometry(PAN_R, 56), steel);
+      backPlate.position.z = -PAN_D / 2;
+      panSpin.add(backPlate);
+      var rim = new THREE.Mesh(new THREE.TorusGeometry(PAN_R, 0.075, 12, 56), steelDark);
+      rim.position.z = PAN_D / 2;
+      panSpin.add(rim);
+      // バッフル（回転が見える＆錠剤を掻き上げる板）
+      for (var b = 0; b < 4; b++) {
+        var baffle = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.5, PAN_D * 0.92), steelDark);
+        var ba = b * Math.PI / 2 + 0.4;
+        baffle.position.set(Math.cos(ba) * (PAN_R - 0.22), Math.sin(ba) * (PAN_R - 0.22), 0);
+        baffle.rotation.z = ba + Math.PI / 2 + 0.5;
+        panSpin.add(baffle);
+      }
+      // 背面の軸
+      var shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.9, 16), steelDark);
+      shaft.rotation.x = Math.PI / 2;
+      shaft.position.z = -PAN_D / 2 - 0.4;
+      panSpin.add(shaft);
+
+      // スプレーガン（パン口のすぐ外から、パン内の錠剤層を狙う。実物の自動スプレーガンらしく作り込む）
+      var sprayTargetLocal = new THREE.Vector3(MODEL.targetLocal[0], MODEL.targetLocal[1], MODEL.targetLocal[2]); // パン内の錠剤層の中心（MODELと共通）
+      var sprayTargetWorld = panFrame.localToWorld(sprayTargetLocal.clone());
+      var gunPos = new THREE.Vector3(MODEL.gunPos[0], MODEL.gunPos[1], MODEL.gunPos[2]);
+
+      // ノズル出口の世界座標と、噴霧の基底ベクトル（F=噴射方向, R=右, U=上）。MODEL.sprayGeometry と同じ計算で、軸を tiltDeg だけ起こす
+      var aimTargetWorld = panFrame.localToWorld(new THREE.Vector3(MODEL.targetLocal[0], MODEL.targetLocal[1] + MODEL.aimLocalDy, MODEL.targetLocal[2]));
+      var sprayDir0 = new THREE.Vector3().subVectors(aimTargetWorld, gunPos).normalize();
+      var nozzleWorld = gunPos.clone().add(sprayDir0.clone().multiplyScalar(0.68));
+      var sprayF = new THREE.Vector3().subVectors(aimTargetWorld, nozzleWorld).normalize();
+      var sprayR = new THREE.Vector3().crossVectors(sprayF, new THREE.Vector3(0, 1, 0)).normalize();
+      var sprayU = new THREE.Vector3().crossVectors(sprayR, sprayF).normalize();
+      var tiltRad = MODEL.tiltDeg * Math.PI / 180;
+      sprayF = sprayF.multiplyScalar(Math.cos(tiltRad)).add(sprayU.clone().multiplyScalar(Math.sin(tiltRad))).normalize();
+      sprayU = new THREE.Vector3().crossVectors(sprayR, sprayF).normalize();
+      var sprayLen = nozzleWorld.distanceTo(sprayTargetWorld);
+      var gunAimWorld = gunPos.clone().add(sprayF.clone().multiplyScalar(gunPos.distanceTo(sprayTargetWorld)));
+      var sprayAimWorld = nozzleWorld.clone().add(sprayF.clone().multiplyScalar(sprayLen));
+
+      var gunGroup = new THREE.Group();
+      var gunSteel = new THREE.MeshStandardMaterial({ color: 0xcdd5dc, roughness: 0.28, metalness: 0.9 });
+      var gunDark = new THREE.MeshStandardMaterial({ color: 0x565f68, roughness: 0.45, metalness: 0.85 });
+      var brass = new THREE.MeshStandardMaterial({ color: 0xb08d57, roughness: 0.35, metalness: 0.9 });
+      var blackMat = new THREE.MeshBasicMaterial({ color: 0x14181c });
+
+      // 本体ブロック（自動ガンのボディ）
+      var gunBlock = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.34, 0.36), gunSteel);
+      gunBlock.position.z = -0.30;
+      gunBlock.castShadow = true;
+      gunGroup.add(gunBlock);
+      // バレル（先端へ伸びる胴）
+      var gunBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.14, 0.62, 20), gunSteel);
+      gunBarrel.rotation.x = Math.PI / 2;
+      gunBarrel.position.z = 0.06;
+      gunBarrel.castShadow = true;
+      gunGroup.add(gunBarrel);
+      // バレルのリング溝
+      var gunRing = new THREE.Mesh(new THREE.TorusGeometry(0.128, 0.018, 10, 24), gunDark);
+      gunRing.position.z = 0.30;
+      gunGroup.add(gunRing);
+      // 首元のカラー
+      var gunCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.165, 0.165, 0.10, 20), gunDark);
+      gunCollar.rotation.x = Math.PI / 2;
+      gunCollar.position.z = 0.40;
+      gunGroup.add(gunCollar);
+      // エアキャップ（真鍮色）
+      var airCap = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.168, 0.16, 20), brass);
+      airCap.rotation.x = Math.PI / 2;
+      airCap.position.z = 0.52;
+      gunGroup.add(airCap);
+      // エアホーン（キャップ両側の突起。扇形パターンを作る部分で、内向きに少し倒す）
+      for (var hn = -1; hn <= 1; hn += 2) {
+        var horn = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.11, 0.17), brass);
+        horn.position.set(hn * 0.165, 0, 0.56);
+        horn.rotation.y = -hn * 0.30;
+        gunGroup.add(horn);
+        var hornHole = new THREE.Mesh(new THREE.CircleGeometry(0.02, 10), blackMat);
+        hornHole.position.set(hn * 0.185, 0, 0.645);
+        hornHole.rotation.y = -hn * 0.30;
+        gunGroup.add(hornHole);
+      }
+      // 液ノズル（中心の突起と出口の穴）
+      var liqNozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.052, 0.13, 14), gunDark);
+      liqNozzle.rotation.x = Math.PI / 2;
+      liqNozzle.position.z = 0.615;
+      gunGroup.add(liqNozzle);
+      var nozzleHole = new THREE.Mesh(new THREE.CircleGeometry(0.017, 12), blackMat);
+      nozzleHole.position.z = 0.682;
+      gunGroup.add(nozzleHole);
+      // 後端のニードル調整ノブ
+      var needleKnob = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.15, 16), gunDark);
+      needleKnob.rotation.x = Math.PI / 2;
+      needleKnob.position.z = -0.55;
+      gunGroup.add(needleKnob);
+      var needleTip = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.08, 12), brass);
+      needleTip.rotation.x = Math.PI / 2;
+      needleTip.position.z = -0.66;
+      gunGroup.add(needleTip);
+      // 下部の液・エア入口フィッティングと、後方へ垂れるホース2本
+      var fitL = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.13, 10), brass);
+      fitL.position.set(0.07, -0.22, -0.30);
+      gunGroup.add(fitL);
+      var fitA = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.13, 10), gunSteel);
+      fitA.position.set(-0.07, -0.22, -0.30);
+      gunGroup.add(fitA);
+      gunGroup.position.copy(gunPos);
+      gunGroup.lookAt(gunAimWorld);
+      scene.add(gunGroup);
+      gunGroup.updateMatrixWorld(true);
+
+      // ホースはガンの傾きに引きずられると不自然に突き出すので、ワールド座標で「重力で垂れて床に届く」経路を引き、ガンローカルへ変換して取り付ける
+      function makeHose(x0, r, mat, sway) {
+        var fitWorld = gunGroup.localToWorld(new THREE.Vector3(x0, -0.28, -0.30));
+        var wpts = [
+          fitWorld.clone(),
+          fitWorld.clone().add(new THREE.Vector3(sway * 0.18, -0.55, -0.18)),
+          fitWorld.clone().add(new THREE.Vector3(sway * 0.38, -1.35, -0.45)),
+          fitWorld.clone().add(new THREE.Vector3(sway * 0.50, -2.25, -0.70)),
+          new THREE.Vector3(fitWorld.x + sway * 0.55, 0.05, fitWorld.z - 0.90)
+        ];
+        var lpts = [];
+        for (var hp = 0; hp < wpts.length; hp++) lpts.push(gunGroup.worldToLocal(wpts[hp].clone()));
+        var hoseMesh = new THREE.Mesh(
+          new THREE.TubeGeometry(new THREE.CatmullRomCurve3(lpts), 24, r, 8, false), mat);
+        hoseMesh.castShadow = true;
+        gunGroup.add(hoseMesh);
+      }
+      makeHose(0.07, 0.045, new THREE.MeshStandardMaterial({ color: 0x3a4046, roughness: 0.8, metalness: 0.1 }), 1);
+      makeHose(-0.07, 0.038, new THREE.MeshStandardMaterial({ color: 0x5b7a99, roughness: 0.7, metalness: 0.1 }), -1);
+
+      // ワールド座標→パン内ローカル座標の回転（panFrame は位置＋rotation.x のみなので定数で計算できる）
+      var PAN_COS = Math.cos(-MODEL.panRotX), PAN_SIN = Math.sin(-MODEL.panRotX);
+
+      // ガンの支持スタンドは付けない（浮いたままでよい、というユーザーの指示。ホースだけが垂れる）
+
+      // 噴霧パターンのボリューム（半透明コーン）と、出口直後の細い液ジェット
+      var sprayGroup = new THREE.Group();
+      sprayGroup.position.copy(nozzleWorld);
+      sprayGroup.lookAt(sprayAimWorld);
+      scene.add(sprayGroup);
+      var jetMat = new THREE.MeshBasicMaterial({ color: 0xf6a8c0, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+      var jetGeo = new THREE.CylinderGeometry(0.013, 0.021, 0.42, 10, 1, true);
+      jetGeo.rotateX(Math.PI / 2);
+      var jetMesh = new THREE.Mesh(jetGeo, jetMat);
+      jetMesh.position.z = 0.21;
+      sprayGroup.add(jetMesh);
+      var coneMatO = new THREE.MeshBasicMaterial({ color: 0xf6a8c0, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+      var coneGeoO = new THREE.CylinderGeometry(0.88, 0.05, sprayLen, 26, 1, true);
+      coneGeoO.rotateX(Math.PI / 2);
+      var coneO = new THREE.Mesh(coneGeoO, coneMatO);
+      coneO.position.z = sprayLen / 2;
+      coneO.scale.set(1.35, 1, 1); // 横に広いファンパターン
+      sprayGroup.add(coneO);
+      var coneMatI = new THREE.MeshBasicMaterial({ color: 0xf191b2, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+      var coneGeoI = new THREE.CylinderGeometry(0.52, 0.03, sprayLen * 0.94, 22, 1, true);
+      coneGeoI.rotateX(Math.PI / 2);
+      var coneI = new THREE.Mesh(coneGeoI, coneMatI);
+      coneI.position.z = sprayLen * 0.47;
+      coneI.scale.set(1.35, 1, 1);
+      sprayGroup.add(coneI);
+
+      // ---------- 錠剤 ----------
+      var N = 68;
+      var tabGeo = new THREE.CylinderGeometry(0.165, 0.165, 0.09, 22);
+      var WHITE = new THREE.Color(0xf5f2ec);
+      var PEACH = new THREE.Color(0xf6c9a3);
+      var PINK = new THREE.Color(0xf191b2);
+      var tmpColor = new THREE.Color();
+
+      function filmColor(c, patch, out) {
+        // 白 → 淡いピーチ → ピンク。patchで「まだら」を作り、c→1で均一に消える
+        var cc = Math.max(0, Math.min(1, c * (0.72 + 0.28 * patch) + (c >= 0.98 ? 0.05 : 0)));
+        if (cc < 0.5) out.copy(WHITE).lerp(PEACH, cc * 2);
+        else out.copy(PEACH).lerp(PINK, (cc - 0.5) * 2);
+        return out;
+      }
+
+      var tablets = [];
+      for (var i = 0; i < N; i++) {
+        var mat = new THREE.MeshStandardMaterial({ color: 0xf5f2ec, roughness: 0.6, metalness: 0.04 });
+        var mesh = new THREE.Mesh(tabGeo, mat);
+        mesh.castShadow = true;
+        panFrame.add(mesh);
+        var layer0 = Math.random();                  // 床の深さ方向（0=壁際, 1=表面）
+        var ride0 = Math.random() < 0.6;
+        tablets.push({
+          mesh: mesh, mat: mat,
+          state: ride0 ? 'ride' : 'cascade',         // ライド（壁と一体で上昇）／カスケード（斜面を転がり落ちる）
+          phi: -reposeOf(10) + 0.05 + Math.random() * (reposeOf(10) + toeOf(layer0) - 0.05),
+          q: Math.random(),                          // カスケードの進行（0=肩, 1=裾）
+          spin: Math.random() * Math.PI * 2,         // パン軸まわりの回転角（ライドではパン回転に一致、カスケードでは転がりに一致）
+          tiltX: (Math.random() - 0.5) * 0.9,        // 姿勢の個体差（固定）
+          tiltY: (Math.random() - 0.5) * 0.9,
+          layer: layer0,
+          zBase: -0.5 + Math.random() * 0.85,
+          patch: Math.random(),                      // まだら具合の個体差
+          rateJitter: 0.7 + Math.random() * 0.6,     // 着色速度の個体差
+          coat: 0,
+          stuck: false,                              // 双子錠の相方になったら true
+          isTwinBase: false
+        });
+      }
+
+      // ---------- ミスト（アトマイズした噴霧） ----------
+      // ノズル出口直後は細い液ジェット（sprayGroup側）、その先で細かい霧に砕ける二段表現。
+      // 霧は1粒ごとに大きさと薄さを持ち、進むにつれて小さく・薄く・広がっていく。
+      // curAtomN / curCoarseN / curDroplet は毎フレーム animate 側で現在値に更新される（初期値は標準条件）
+      var curAtomN = 0.5, curCoarseN = 0, curDroplet = 0.8;
+      var MIST_N = 620;
+      var mistPos = new Float32Array(MIST_N * 3);
+      var mistVel = new Float32Array(MIST_N * 3);
+      var mistAge = new Float32Array(MIST_N);
+      var mistLife = new Float32Array(MIST_N);
+      var mistSize = new Float32Array(MIST_N);
+      var mistAlpha = new Float32Array(MIST_N);
+      var mistGeo = new THREE.BufferGeometry();
+      mistGeo.setAttribute('position', new THREE.BufferAttribute(mistPos, 3));
+      mistGeo.setAttribute('aSize', new THREE.BufferAttribute(mistSize, 1));
+      mistGeo.setAttribute('aAlpha', new THREE.BufferAttribute(mistAlpha, 1));
+      var mistUniforms = {
+        uColor: { value: new THREE.Color(0xf28bb0) },
+        uOpacity: { value: 0 },
+        uScale: { value: 600 }
+      };
+      var mistMat = new THREE.ShaderMaterial({
+        uniforms: mistUniforms,
+        vertexShader: [
+          'attribute float aSize;',
+          'attribute float aAlpha;',
+          'varying float vAlpha;',
+          'uniform float uScale;',
+          'void main() {',
+          '  vAlpha = aAlpha;',
+          '  vec4 mv = modelViewMatrix * vec4(position, 1.0);',
+          '  gl_PointSize = aSize * uScale / max(0.1, -mv.z);',
+          '  gl_Position = projectionMatrix * mv;',
+          '}'
+        ].join('\n'),
+        fragmentShader: [
+          'uniform vec3 uColor;',
+          'uniform float uOpacity;',
+          'varying float vAlpha;',
+          'void main() {',
+          '  float d = length(gl_PointCoord - vec2(0.5));',
+          '  float a = smoothstep(0.5, 0.08, d) * vAlpha * uOpacity;',
+          '  if (a < 0.004) discard;',
+          '  gl_FragColor = vec4(uColor, a);',
+          '}'
+        ].join('\n'),
+        transparent: true,
+        depthWrite: false
+      });
+      var mist = new THREE.Points(mistGeo, mistMat);
+      mist.frustumCulled = false;
+      scene.add(mist);
+
+      function respawnMist(idx) {
+        // ジェットの先（ノズルから少し進んだ位置）で霧として生まれる
+        var along = 0.34 + Math.random() * 0.18;
+        var ox = (Math.random() - 0.5) * 0.05;
+        var oy = (Math.random() - 0.5) * 0.05;
+        mistPos[idx * 3]     = nozzleWorld.x + sprayF.x * along + sprayR.x * ox + sprayU.x * oy;
+        mistPos[idx * 3 + 1] = nozzleWorld.y + sprayF.y * along + sprayR.y * ox + sprayU.y * oy;
+        mistPos[idx * 3 + 2] = nozzleWorld.z + sprayF.z * along + sprayR.z * ox + sprayU.z * oy;
+        // 扇形〜円錐に広がる初速（横に広いファンパターン。アトマイズが高いほど広く拡散する）
+        var fanScale = 0.8 + 0.45 * curAtomN;
+        var tx = (Math.random() - 0.5) * 2 * MODEL.fanX * fanScale;
+        var ty = (Math.random() - 0.5) * 2 * MODEL.fanY * fanScale;
+        var dx2 = sprayF.x + sprayR.x * tx + sprayU.x * ty;
+        var dy2 = sprayF.y + sprayR.y * tx + sprayU.y * ty;
+        var dz2 = sprayF.z + sprayR.z * tx + sprayU.z * ty;
+        var dl = Math.sqrt(dx2 * dx2 + dy2 * dy2 + dz2 * dz2);
+        var speed = 5.0 + Math.random() * 1.4;
+        mistVel[idx * 3] = dx2 / dl * speed;
+        mistVel[idx * 3 + 1] = dy2 / dl * speed;
+        mistVel[idx * 3 + 2] = dz2 / dl * speed;
+        mistAge[idx] = 0;
+        mistLife[idx] = 0.85 + Math.random() * 0.45;
+      }
+      for (var m = 0; m < MIST_N; m++) {
+        respawnMist(m);
+        mistAge[m] = Math.random() * mistLife[m] * 0.9;
+        mistPos[m * 3] += mistVel[m * 3] * mistAge[m] * 0.8;
+        mistPos[m * 3 + 1] += mistVel[m * 3 + 1] * mistAge[m] * 0.8;
+        mistPos[m * 3 + 2] += mistVel[m * 3 + 2] * mistAge[m] * 0.8;
+      }
+
+      // ---------- パラメーターと状態 ----------
+      var el = function (id) { return document.getElementById(id); };
+      var rpmEl = el('rpm'), sprayEl = el('spray'), atomEl = el('atom'), tempEl = el('temp');
+      var params = { rpm: 10, spray: 20, atom: 0.25, temp: 60 };
+      function syncLabels() {
+        el('rpmVal').textContent = params.rpm;
+        el('sprayVal').textContent = params.spray;
+        el('atomVal').textContent = params.atom.toFixed(2);
+        el('tempVal').textContent = params.temp;
+      }
+      rpmEl.addEventListener('input', function () { params.rpm = parseFloat(rpmEl.value); syncLabels(); });
+      sprayEl.addEventListener('input', function () { params.spray = parseFloat(sprayEl.value); syncLabels(); });
+      atomEl.addEventListener('input', function () { params.atom = parseFloat(atomEl.value); syncLabels(); });
+      tempEl.addEventListener('input', function () { params.temp = parseFloat(tempEl.value); syncLabels(); });
+      function setParams(r, s, a, t) {
+        params.rpm = r; params.spray = s; params.atom = a; params.temp = t;
+        rpmEl.value = r; sprayEl.value = s; atomEl.value = a; tempEl.value = t;
+        syncLabels();
+      }
+      el('presetStd').addEventListener('click', function () { setParams(10, 20, 0.25, 60); });
+      el('presetWet').addEventListener('click', function () { setParams(10, 36, 0.15, 45); });
+      el('presetDry').addEventListener('click', function () { setParams(10, 14, 0.38, 78); });
+      el('presetCoarse').addEventListener('click', function () { setParams(10, 26, 0.11, 58); });
+
+      var moisture = 0.4;   // パンの湿り具合 0..1
+      var roughness = 0.08; // 表面の荒れ 0..1（オレンジピール様）
+      var twinCount = 0;
+      var twinTimer = 0;
+
+      el('resetBtn').addEventListener('click', function () {
+        for (var i2 = 0; i2 < tablets.length; i2++) {
+          var t = tablets[i2];
+          t.coat = 0;
+          if (t.stuck) {
+            // 双子錠をばらす: 親から外してパン内に戻す
+            t.mesh.parent.remove(t.mesh);
+            panFrame.add(t.mesh);
+            t.stuck = false;
+            t.phi = -0.5 + Math.random() * 0.6;
+            t.q = 0;
+            t.state = 'ride';
+          }
+          t.isTwinBase = false;
+        }
+        moisture = 0.4; roughness = 0.08; twinCount = 0;
+      });
+
+      // ---------- 双子錠 ----------
+      function tryFormTwin(dt) {
+        twinTimer -= dt;
+        if (twinTimer > 0 || moisture < MODEL.twinThreshold) return;
+        twinTimer = 0.35;
+        // 過湿の度合いに応じて確率的に発生（単調・再現可能）。パンが遅い（スライディング）とくっつきやすい
+        var regimeF = params.rpm < 6.5 ? 1.8 : (params.rpm > 13.5 ? 0.7 : 1);
+        var p = (moisture - MODEL.twinThreshold) * 1.6 * regimeF;
+        if (Math.random() > p) return;
+        // 近接ペアを探す
+        var singles = tablets.filter(function (t) { return !t.stuck && !t.isTwinBase; });
+        for (var i3 = 0; i3 < singles.length; i3++) {
+          for (var j = i3 + 1; j < singles.length; j++) {
+            var A = singles[i3], B = singles[j];
+            if (A.mesh.position.distanceTo(B.mesh.position) < 0.42) {
+              B.mesh.parent.remove(B.mesh);
+              A.mesh.add(B.mesh);
+              B.mesh.position.set(0.3, 0.02, 0.04);
+              B.mesh.rotation.set(0.15, 0.4, 0.1);
+              B.stuck = true;
+              A.isTwinBase = true;
+              A.coat = Math.max(A.coat, B.coat);
+              twinCount++;
+              return;
+            }
+          }
+        }
+      }
+
+      // ---------- メインループ ----------
+      var clock = new THREE.Clock();
+      var readoutTimer = 0;
+
+      function animate() {
+        requestAnimationFrame(animate);
+        var dt = Math.min(clock.getDelta(), 0.05);
+        var tNow = clock.elapsedTime;
+
+        var sprayN = sprayNOf(params.spray);
+        var tempN = tempNOf(params.temp);
+        var atomN = atomNOf(params.atom);
+        var coarseN = coarseFactor(params.spray, params.atom);
+        var flyDry = flightDry(params.atom, params.temp);
+        var effSp = effSpray(params.spray, params.atom, params.temp);
+        curAtomN = atomN; curCoarseN = coarseN; curDroplet = dropletIndex(params.spray, params.atom);
+        var omega = params.rpm * (Math.PI * 2 / 60) * 0.85; // パンの角速度 rad/s
+
+        // --- 水分バランス（濡れ収支）: 目標値は MODEL の単調な式で決まる ---
+        var mTarget = moistureTarget(params.spray, params.atom, params.temp);
+        moisture += (mTarget - moisture) * Math.min(1, dt * 0.55);
+        moisture = clamp01(moisture);
+
+        // --- 表面の荒れ: 粗い霧と噴霧乾燥の両側で進み、適正に戻すとゆっくり回復 ---
+        var rTarget = roughnessTarget(params.spray, params.atom, params.temp);
+        roughness += (rTarget - roughness) * Math.min(1, dt * (rTarget > roughness ? 0.5 : 0.15));
+        roughness = clamp01(roughness);
+
+        // --- パン回転（正面から見て時計回り＝壁は左側で上がる。ゲームの2D断面図と同じ向き） ---
+        panSpin.rotation.z -= omega * dt;
+
+        // --- 錠剤の2相循環（MODEL.advanceTablet: ライド=パンと同角速度で壁に沿って上昇、
+        //     カスケード=肩から裾へ自由表面の斜面を転がり落ちる。スピンは各相の移動に一致） ---
+        for (var i4 = 0; i4 < tablets.length; i4++) {
+          var tb = tablets[i4];
+          if (tb.stuck) continue;
+          var pos = advanceTablet(tb, dt, params.rpm);
+          var px = pos[0], py = pos[1], pz = pos[2];
+          if (tb.state === 'cascade') {
+            // 表面を転がる小さな跳ね（中心方向へ±0.015）
+            var pl = Math.sqrt(px * px + py * py) || 1;
+            var bn = Math.sin(tNow * 9 + tb.spin * 3) * 0.015;
+            px += (-px / pl) * bn;
+            py += (-py / pl) * bn;
+          }
+          tb.mesh.position.set(px, py, pz);
+          tb.mesh.rotation.set(tb.tiltX, tb.tiltY, tb.spin);
+
+          // --- 着色: スプレーゾーン（霧が届く錠剤層の楕円体＝MODELの検証範囲と同一）にいる間だけ進む ---
+          var dx = tb.mesh.position.x - sprayTargetLocal.x;
+          var dy = tb.mesh.position.y - sprayTargetLocal.y;
+          var dz = tb.mesh.position.z - sprayTargetLocal.z;
+          var inSpray = (dx * dx) / (MODEL.bedRadii[0] * MODEL.bedRadii[0])
+                      + (dy * dy) / (MODEL.bedRadii[1] * MODEL.bedRadii[1])
+                      + (dz * dz) / (MODEL.bedRadii[2] * MODEL.bedRadii[2]) < 1;
+          if (inSpray && effSp > 0) {
+            var incr = effSp * dt * 0.34 * tb.rateJitter;
+            incr *= 1 + coarseN * (tb.patch - 0.5) * 1.7; // 粗い霧はまだらに付く（個体差が広がる）
+            tb.coat = Math.min(1, tb.coat + Math.max(0, incr));
+          }
+          // 色とツヤの反映
+          filmColor(tb.coat, tb.patch, tmpColor);
+          tb.mat.color.copy(tmpColor);
+          var glossBase = (1 - tb.coat) * 0.6 + tb.coat * 0.14;         // 膜が付くほどツヤが出る
+          var rough = glossBase + tb.coat * roughness * 0.78;            // 荒れるとマットになる
+          if (moisture > 0.66) rough *= 0.82;                            // 濡れている間は少し濡れツヤ
+          tb.mat.roughness = Math.max(0.08, Math.min(0.95, rough));
+        }
+
+        // --- 双子錠 ---
+        tryFormTwin(dt);
+
+        // --- ミストと噴霧ボリューム（スプレー速度とアトマイズに追従） ---
+        mistUniforms.uOpacity.value = 0.4 + sprayN * 0.6;
+        jetMat.opacity = sprayN * 0.55 * (1 - curAtomN * 0.35); // 細かい霧ほど出口で即座に砕ける
+        var jetS = (0.7 + sprayN * 0.6) * (0.8 + curDroplet * 0.18);
+        jetMesh.scale.set(jetS, jetS, 0.8 + curCoarseN * 0.8 - curAtomN * 0.25); // 粗い霧ほど液の筋が長く残る
+        coneMatO.opacity = sprayN * 0.07;
+        coneMatI.opacity = sprayN * 0.10;
+        var active = Math.floor(MIST_N * sprayN);
+        // 霧が届く距離: 噴霧乾燥が強いと錠剤層の手前で乾いて消える
+        var reachLen = sprayLen * (1 - flyDry * MODEL.reachFactor);
+        for (var m2 = 0; m2 < MIST_N; m2++) {
+          if (m2 >= active) { mistPos[m2 * 3 + 1] = -50; mistAlpha[m2] = 0; continue; }
+          mistAge[m2] += dt;
+          if (mistAge[m2] >= mistLife[m2]) respawnMist(m2);
+          mistPos[m2 * 3] += mistVel[m2 * 3] * dt;
+          mistPos[m2 * 3 + 1] += mistVel[m2 * 3 + 1] * dt;
+          mistPos[m2 * 3 + 2] += mistVel[m2 * 3 + 2] * dt;
+          // 空気抵抗で減速しながら広がる
+          var dragF = 1 - dt * MODEL.mistDrag;
+          mistVel[m2 * 3] *= dragF; mistVel[m2 * 3 + 1] *= dragF; mistVel[m2 * 3 + 2] *= dragF;
+          // ノズルからの進み具合で、大きさ・薄さ・消滅を決める（錠剤層に届いて吸われる／手前で乾く）
+          var relX = mistPos[m2 * 3] - nozzleWorld.x;
+          var relY = mistPos[m2 * 3 + 1] - nozzleWorld.y;
+          var relZ = mistPos[m2 * 3 + 2] - nozzleWorld.z;
+          var proj = relX * sprayF.x + relY * sprayF.y + relZ * sprayF.z;
+          // 錠剤層（実錠剤の重心・広がりに合わせた楕円体）に届いたら、錠剤に吸われて消える
+          var wlx = mistPos[m2 * 3] - MODEL.panPos[0];
+          var wly = mistPos[m2 * 3 + 1] - MODEL.panPos[1];
+          var wlz = mistPos[m2 * 3 + 2] - MODEL.panPos[2];
+          var llx = wlx;
+          var lly = wly * PAN_COS - wlz * PAN_SIN;
+          var llz = wly * PAN_SIN + wlz * PAN_COS;
+          var bex = (llx - MODEL.targetLocal[0]) / MODEL.bedRadii[0];
+          var bey = (lly - MODEL.targetLocal[1]) / MODEL.bedRadii[1];
+          var bez = (llz - MODEL.targetLocal[2]) / MODEL.bedRadii[2];
+          if (bex * bex + bey * bey + bez * bez < 1) { respawnMist(m2); proj = 0.43; }
+          else if (proj > reachLen + 0.1) { respawnMist(m2); proj = 0.43; }
+          var pf = Math.max(0, Math.min(1, proj / sprayLen));
+          var fadeEnd = proj > reachLen - 0.25 ? Math.max(0, (reachLen + 0.1 - proj) / 0.35) : 1;
+          var baseSize = 0.045 + curDroplet * 0.05; // 液滴指標が大きいほど粒が大きい（目で見て変わる）
+          mistSize[m2] = baseSize * (1 - pf * 0.3);
+          mistAlpha[m2] = (1 - pf * 0.35) * 0.9 * fadeEnd;
+        }
+        mistGeo.attributes.position.needsUpdate = true;
+        mistGeo.attributes.aSize.needsUpdate = true;
+        mistGeo.attributes.aAlpha.needsUpdate = true;
+
+        // --- 読み出し（約6回/秒） ---
+        readoutTimer -= dt;
+        if (readoutTimer <= 0) {
+          readoutTimer = 0.16;
+          var sum = 0, sq = 0, glossSum = 0, cnt = 0;
+          for (var i5 = 0; i5 < tablets.length; i5++) {
+            var t5 = tablets[i5];
+            sum += t5.coat; sq += t5.coat * t5.coat; cnt++;
+            glossSum += 1 - t5.mat.roughness;
+          }
+          var mean = sum / cnt;
+          var std = Math.sqrt(Math.max(0, sq / cnt - mean * mean));
+          el('covVal').textContent = Math.round(mean * 100);
+          el('uniVal').textContent = mean < 0.02 ? '—' : Math.max(0, Math.min(100, Math.round(100 - std * 170)));
+          el('glossVal').textContent = Math.round((glossSum / cnt) * 100);
+          el('twinVal').textContent = twinCount;
+          el('moistMarker').style.left = (moisture * 100) + '%';
+
+          var st = el('status');
+          var cls, head, sub;
+          if (params.spray <= 6 && mean < 0.05) {
+            cls = ''; head = 'スプレーが弱く、ほとんど染まりません';
+            sub = 'スプレー速度を上げると、ミストが錠剤層にかかって着色が始まります。';
+          } else if (moisture > 0.66) {
+            cls = 'bad'; head = '過湿：双子錠が発生しやすい状態';
+            sub = 'スプレーが乾燥に勝ちすぎています。給気温度を上げるか、スプレーを落としてください。霧が粗い場合はアトマイズも上げてください。';
+          } else if (flyDry > 0.62) {
+            cls = 'warn'; head = '噴霧乾燥ぎみ（ダスティング）';
+            sub = 'アトマイズが高く給気温度も高いため、霧が錠剤に届く前に乾いて粉になっています。アトマイズを下げるか、給気温度を下げてください。';
+          } else if (coarseN > 0.45) {
+            cls = 'warn'; head = '霧が粗く、表面がブツブツ（オレンジピール）';
+            sub = 'アトマイズ圧が低く、大きな液滴がまだらに乗っています。アトマイズを上げて霧を細かくしてください。';
+          } else if (roughness > 0.55) {
+            cls = 'warn'; head = '表面が荒れています';
+            sub = 'スプレーと乾燥のバランスが崩れたまま続いたため、ツヤが消えてマットになっています。バランスを戻すと少しずつ回復します。';
+          } else if (params.rpm < 6.5) {
+            cls = 'warn'; head = 'パンが遅く、錠剤が滑り落ちています（スライディング）';
+            sub = '転がらず同じ面ばかり濡れて、ムラと双子化の原因になります。9〜12rpmが滝のように流れる帯です。';
+          } else if (params.rpm > 13.5) {
+            cls = 'warn'; head = 'パンが速すぎます（カタラクティング）';
+            sub = '錠剤が放り投げられて摩損・皮膜の擦れが増えます。9〜12rpmへ落としてください。';
+          } else if (mean > 0.97 && roughness < 0.3) {
+            cls = 'good'; head = '仕上がり良好：均一でツヤのある膜';
+            sub = '膜の付き具合・均一さ・ツヤがそろいました。この条件が標準の目安です。';
+          } else {
+            cls = 'good'; head = '順調にコーティング中';
+            sub = 'ミストがかかった錠剤から少しずつ膜色に染まっていきます。';
+          }
+          st.className = cls;
+          st.innerHTML = head + '<small>' + sub + '</small>';
+        }
+
+        controls.update();
+        renderer.render(scene, camera);
+      }
+
+      function resize() {
+        var w = container.clientWidth, h = container.clientHeight;
+        if (w === 0 || h === 0) return;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+        // ミスト粒子の見かけサイズが実寸感に合うよう、描画バッファ高さから換算する
+        mistUniforms.uScale.value = renderer.domElement.height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5)));
+      }
+      window.addEventListener('resize', resize);
+      resize();
+      syncLabels();
+      animate();
+    })();
+    </script>
+  </body>
+</html>
