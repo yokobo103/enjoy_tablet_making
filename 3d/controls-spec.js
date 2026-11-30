@@ -139,13 +139,31 @@
           document.documentElement.classList.contains('embed'));
       } catch (e) { return false; }
     }
+    /* Tour mode (factory-tour prologue): the stage is wide but shorter than
+     * the standalone composition, so the press overflows vertically. With
+     * tour=1, pull the camera back by a per-page factor instead. Only the
+     * prologue passes tour=1; the game console never does. */
+    var TOUR_WIDE_COEF = {
+      'prototype.html': 1.45
+    };
+    function isTourMode() {
+      try { return new URLSearchParams(location.search).get('tour') === '1'; }
+      catch (e) { return false; }
+    }
     function embedCamFactor() {
       if (!isEmbedMode()) return 1;
       var w = (typeof window !== 'undefined' && window.innerWidth) || 0;
       var h = (typeof window !== 'undefined' && window.innerHeight) || 0;
       if (!w || !h) return 1;
       var a = w / h;
-      if (a >= EMBED_NATIVE_ASPECT) return 1;
+      if (a >= EMBED_NATIVE_ASPECT) {
+        if (isTourMode()) {
+          var tPage = '';
+          try { tPage = (location.pathname || '').split('/').pop() || ''; } catch (e) {}
+          return TOUR_WIDE_COEF[tPage] || 1;
+        }
+        return 1;
+      }
       var page = '';
       try { page = (location.pathname || '').split('/').pop() || ''; } catch (e) {}
       var coef = EMBED_CAM_COEF[page] || 1;

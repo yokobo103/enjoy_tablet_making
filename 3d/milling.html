@@ -1,0 +1,902 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <title>整粒ステージ3D試作（コーミル）</title>
+    <style>
+      :root{
+        --bg:#0b1220; --panel:#131e33; --panel2:#0f1830; --line:#24344f;
+        --ink:#e8eef7; --muted:#9db2cc; --accent:#f0a63c; --accent-ink:#1a1206;
+        --fine:#f2f8ff; --good:#d7e9fb; --coarse:#b9d4f2; --lump:#7ea6d4;
+      }
+      *{ box-sizing:border-box; }
+      html,body{ margin:0; padding:0; }
+      body{
+        background:var(--bg); color:var(--ink);
+        font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Yu Gothic",Meiryo,"Noto Sans JP",sans-serif;
+        line-height:1.55;
+      }
+      button, input{ font:inherit; }
+      button{ min-height:2.25rem; }
+
+      header{ padding:20px 22px 6px; max-width:1440px; margin:0 auto; }
+      header h1{ font-size:clamp(20px,2.6vw,28px); margin:0 0 6px; letter-spacing:.02em; }
+      header h1 .sub{ color:var(--muted); font-size:.62em; font-weight:600; }
+      .tags{ display:flex; flex-wrap:wrap; gap:6px; margin:0 0 8px; }
+      .tag{
+        font-size:12px; color:var(--accent); border:1px solid #4a3a1c; background:#1d1a10;
+        padding:2px 10px; border-radius:999px; font-weight:700;
+      }
+      .tag.gray{ color:var(--muted); border-color:var(--line); background:var(--panel2); }
+      header p.lead{ margin:0 0 4px; color:#c9d6ea; font-size:14.5px; max-width:62em; }
+      header p.pc{ margin:0; color:var(--muted); font-size:13px; }
+      header p.pc strong{ color:var(--accent); font-weight:700; }
+
+      .layout{
+        display:flex; gap:14px; align-items:stretch;
+        max-width:1440px; margin:0 auto; padding:12px 22px 26px;
+      }
+      /* ---- 3D stage ---- */
+      .stage{
+        flex:1 1 auto; min-width:0; position:relative;
+        background:radial-gradient(120% 90% at 50% 0%, #101c33 0%, var(--bg) 70%);
+        border:1px solid var(--line); border-radius:10px; overflow:hidden;
+        height:calc(100dvh - 300px);
+        min-height:560px;
+      }
+      #gl{ position:absolute; inset:0; }
+      #gl canvas{ display:block; }
+      .badge{
+        position:absolute; top:14px; left:14px; z-index:5; max-width:min(78%, 360px);
+        background:rgba(15,24,48,.88); border:1px solid var(--line); border-radius:8px;
+        padding:10px 14px 9px; backdrop-filter:blur(3px);
+      }
+      .badge .cap{ font-size:11px; color:var(--muted); letter-spacing:.08em; margin:0 0 2px; }
+      .badge .now{ font-size:19px; font-weight:800; margin:0; color:var(--ink); }
+      .badge .now.warn{ color:var(--accent); }
+      .badge .detail{ font-size:12.5px; color:var(--muted); margin:3px 0 0; min-height:1.2em; }
+      .legend{
+        position:absolute; left:14px; bottom:14px; z-index:5;
+        background:rgba(15,24,48,.85); border:1px solid var(--line); border-radius:8px;
+        padding:9px 12px; font-size:12.5px; color:#c9d6ea;
+      }
+      .legend ul{ list-style:none; margin:0 0 4px; padding:0; display:grid; gap:3px; }
+      .legend li{ display:flex; align-items:center; gap:8px; }
+      .chip{ width:14px; height:14px; border-radius:4px; flex:0 0 auto; border:1px solid rgba(255,255,255,.25); }
+      .legend .ops{ color:var(--muted); font-size:12px; margin:0; }
+
+      /* ---- control panel ---- */
+      .panel{
+        flex:0 0 340px; width:340px; display:flex; flex-direction:column; gap:12px;
+      }
+      .card{
+        background:var(--panel); border:1px solid var(--line); border-radius:10px;
+        padding:14px 16px 16px;
+      }
+      .card.alt{ background:var(--panel2); }
+      .card h2{
+        font-size:13px; letter-spacing:.1em; color:var(--accent);
+        margin:0 0 10px; font-weight:800;
+      }
+      .card h2 .n{ color:var(--muted); letter-spacing:0; font-weight:600; }
+      .preset{ display:grid; gap:8px; }
+      .preset button{
+        text-align:left; cursor:pointer; color:var(--ink);
+        background:#182a47; border:1px solid var(--line); border-radius:8px;
+        padding:9px 12px; min-height:44px;
+      }
+      .preset button:hover{ border-color:#3a557f; }
+      .preset button.on{ border-color:var(--accent); background:#2a2113; }
+      .preset .nm{ font-weight:800; font-size:14.5px; display:block; }
+      .preset .spec{ color:var(--muted); font-size:12px; display:block; margin-top:1px; }
+      .preset button.on .spec{ color:#d8c49a; }
+
+      .slider-row{ margin:12px 0 2px; }
+      .slider-row label{ display:flex; justify-content:space-between; align-items:baseline; font-size:13.5px; font-weight:700; }
+      .slider-row label output{ color:var(--accent); font-weight:800; font-variant-numeric:tabular-nums; }
+      .slider-row input[type=range]{ width:100%; accent-color:var(--accent); height:32px; margin:0; }
+      .slider-row .range-note{ display:flex; justify-content:space-between; color:var(--muted); font-size:11.5px; margin-top:-4px; }
+
+      .btns{ display:grid; gap:8px; margin-top:14px; }
+      .btns button{
+        cursor:pointer; border-radius:8px; border:1px solid var(--line);
+        background:#182a47; color:var(--ink); font-weight:800; padding:9px 12px; min-height:44px;
+      }
+      .btns button.primary{ background:var(--accent); border-color:var(--accent); color:var(--accent-ink); }
+      .btns button:disabled{ opacity:.45; cursor:default; }
+
+      .stats{ display:grid; gap:7px; font-size:14px; }
+      .stats .row{ display:flex; justify-content:space-between; align-items:baseline; border-bottom:1px dashed #223354; padding-bottom:6px; }
+      .stats .row:last-child{ border-bottom:none; padding-bottom:0; }
+      .stats .k{ color:#c9d6ea; }
+      .stats .v{ font-weight:800; font-variant-numeric:tabular-nums; font-size:16px; }
+      .stats .v em{ font-style:normal; color:var(--muted); font-size:12px; font-weight:600; }
+      #chart{ width:100%; height:132px; display:block; margin-top:10px; }
+      .chart-cap{ font-size:11.5px; color:var(--muted); margin:6px 0 0; }
+
+      table.effect{ width:100%; border-collapse:collapse; font-size:13.5px; font-variant-numeric:tabular-nums; }
+      table.effect th, table.effect td{ padding:5px 4px; text-align:right; border-bottom:1px solid #223354; }
+      table.effect th:first-child, table.effect td:first-child{ text-align:left; color:#c9d6ea; }
+      table.effect thead th{ color:var(--muted); font-size:12px; border-bottom:1px solid var(--line); }
+      table.effect td.after{ color:var(--accent); font-weight:800; }
+      .formula{ font-size:12px; color:var(--muted); margin:8px 0 0; }
+      .note{ font-size:12.5px; color:var(--muted); margin:0 0 8px; }
+      .note:last-child{ margin-bottom:0; }
+
+      @media (max-width: 920px){
+        .layout{ flex-direction:column; padding:10px 12px 20px; }
+        .panel{ flex:none; width:100%; }
+        .stage{ height:auto; min-height:440px; }
+        header{ padding:16px 14px 4px; }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>整粒ステージ 3D試作 <span class="sub">― コーミル（コニカルスクリーンミル）</span></h1>
+      <div class="tags">
+        <span class="tag">3D試作</span>
+        <span class="tag">整粒ステージ</span>
+        <span class="tag gray">錠剤づくりゲーム連携</span>
+      </div>
+      <p class="lead">造粒でできた顆粒を、円錐形スクリーンの目開きにそろえて通す工程です。上から入った粒は、回るインペラーとスクリーンの際で少しずつ砕かれ、目開き以下になった粒だけが外へ抜けて下の容器に溜まります。造粒で濡らしすぎた「ダマ」が、回転でほぐれて解けていく様子も見られます。</p>
+      <p class="pc"><strong>PCでの閲覧がおすすめです</strong>（3Dをドラッグで回して眺める前提の試作です）</p>
+    </header>
+
+    <div class="layout">
+      <section class="stage" aria-label="コーミルの3Dステージ">
+        <div id="gl"></div>
+        <div class="badge" role="status">
+          <p class="cap">いま起きていること</p>
+          <p class="now" id="badgeNow">整粒中</p>
+          <p class="detail" id="badgeDetail"></p>
+        </div>
+        <div class="legend">
+          <ul>
+            <li><span class="chip" style="background:#f2f8ff"></span>微粉（100µm未満）</li>
+            <li><span class="chip" style="background:#d7e9fb"></span>整った粒（100〜500µm）</li>
+            <li><span class="chip" style="background:#b9d4f2"></span>大粒（500µm超）</li>
+            <li><span class="chip" style="background:#7ea6d4"></span>団粒（ダマ）</li>
+          </ul>
+          <p class="ops">ドラッグ： 回転 ／ ホイール： 拡大・縮小</p>
+        </div>
+      </section>
+
+      <aside class="panel">
+        <div class="card">
+          <h2>入力 <span class="n">― 供給する顆粒</span></h2>
+          <div class="preset" id="presetBtns">
+            <button type="button" data-scenario="standard">
+              <span class="nm">標準の顆粒</span>
+              <span class="spec">D50 210µm ／ span 2.0 ／ 流動性 38 ／ 団粒なし</span>
+            </button>
+            <button type="button" data-scenario="lumps">
+              <span class="nm">ダマあり（造粒で濡らしすぎ）</span>
+              <span class="spec">D50 340µm ／ span 3.0 ／ 流動性 26 ／ 団粒あり（供給の約16%）</span>
+            </button>
+            <button type="button" data-scenario="fine">
+              <span class="nm">細かめの顆粒</span>
+              <span class="spec">D50 140µm ／ span 1.6 ／ 流動性 45 ／ 団粒なし</span>
+            </button>
+          </div>
+
+          <div class="slider-row">
+            <label for="apRange">スクリーンの目開き <output id="apOut">1.20 mm</output></label>
+            <input type="range" id="apRange" min="0.60" max="2.40" step="0.05" value="1.20" />
+            <div class="range-note"><span>0.60 mm（細かい）</span><span>2.40 mm（粗い）</span></div>
+          </div>
+          <div class="slider-row">
+            <label for="rpmRange">インペラー回転数 <output id="rpmOut">1800 rpm</output></label>
+            <input type="range" id="rpmRange" min="600" max="3600" step="50" value="1800" />
+            <div class="range-note"><span>600 rpm</span><span>3600 rpm</span></div>
+          </div>
+
+          <div class="btns">
+            <button type="button" class="primary" id="startBtn">投入スタート</button>
+            <button type="button" id="resetBtn">粉を取り替える（リセット）</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>出力 <span class="n">― 整粒の結果</span></h2>
+          <div class="stats">
+            <div class="row"><span class="k">通過した割合</span><span class="v" id="stPassed">0 %</span></div>
+            <div class="row"><span class="k">機内に残った大粒</span><span class="v" id="stRetained">0 %</span></div>
+            <div class="row"><span class="k">製品中の微粉（100µm未満）</span><span class="v" id="stFines">0 %</span></div>
+            <div class="row"><span class="k">解砕したダマ</span><span class="v" id="stLumps">0 <em>/ 0 個</em></span></div>
+          </div>
+          <canvas id="chart" width="308" height="132" aria-label="粒度クラス別の供給と製品の棒グラフ"></canvas>
+          <p class="chart-cap">粒度クラス別の割合（%）。左＝供給した顆粒、右＝通過した製品。</p>
+        </div>
+
+        <div class="card alt">
+          <h2>ゲーム本体での効き</h2>
+          <p class="note">ゲーム本体の整粒は「ミルを通すだけ・操作なし（所要6分）」で、粉のパスポートへの効きは次の式だけです。選択中の供給プロファイルに当てはめると：</p>
+          <table class="effect">
+            <thead><tr><th></th><th>整粒前</th><th>整粒後</th></tr></thead>
+            <tbody>
+              <tr><td>D50</td><td id="efD50b">210 µm</td><td class="after" id="efD50a">196 µm</td></tr>
+              <tr><td>span</td><td id="efSpanb">2.00</td><td class="after" id="efSpana">1.85</td></tr>
+              <tr><td>流動性</td><td id="efFlowb">38</td><td class="after" id="efFlowa">41</td></tr>
+            </tbody>
+          </table>
+          <p class="formula">D50 = max(70, D50 − 14) ／ span = clamp(span − 0.15, 0.8, 3.6) ／ 流動性 = clamp(流動性 + 3, 5, 95)</p>
+        </div>
+
+        <div class="card alt">
+          <h2>この試作について</h2>
+          <p class="note">目開き・回転数は実機コーミルの中身を見せるための展示用パラメーターで、ゲームの判定には使われていません。</p>
+          <p class="note">スクリーンの孔の大きさは目開きスライダーに連動して変わります。金色の羽（インペラー）はスクリーンの内側を際で掃くように回ります。</p>
+          <p class="note">粉の動きは模式化したもので、実機の粉挙動（付着・発熱・目詰まりの進行など）は再現していません。</p>
+        </div>
+      </aside>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script>
+    (function(){
+      "use strict";
+
+      /* ---------- 設定・プリセット ---------- */
+      var PRESETS = {
+        standard: { name:"標準の顆粒",   d50:210, span:2.0, flow:38, lumps:0  },
+        lumps:    { name:"ダマあり",     d50:340, span:3.0, flow:26, lumps:10 },
+        fine:     { name:"細かめの顆粒", d50:140, span:1.6, flow:45, lumps:0  }
+      };
+      var COL = { fine:0xf2f8ff, good:0xd7e9fb, coarse:0xb9d4f2, lump:0x7ea6d4 };
+      var MAXP = 900;          // InstancedMesh の上限（初期投入 約700個＋砕けで生まれる微粉の余裕）
+      var FEED_N = 690;        // 1バッチの顆粒数
+
+      function clamp(v,a,b){ return Math.min(b, Math.max(a,v)); }
+      function rand(a,b){ return a + Math.random()*(b-a); }
+      function classOf(d){ return d < 100 ? "fine" : (d <= 500 ? "good" : "coarse"); }
+
+      /* 対数正規分布: span = (D90-D10)/D50 = 2*sinh(1.2816σ) から σ を逆算 */
+      function sampleSize(d50, span){
+        var sigma = Math.asinh(span/2) / 1.2816;
+        var z, u=0, v=0;
+        while(u===0) u = Math.random();
+        while(v===0) v = Math.random();
+        z = Math.sqrt(-2*Math.log(u)) * Math.cos(2*Math.PI*v);
+        return clamp(d50 * Math.exp(sigma*z), 40, 1800);
+      }
+      function visR(d){ return 0.016 + d * 0.000036; }  // µm → 見た目の半径
+
+      /* ---------- クエリパラメーター（撮影用） ---------- */
+      var qs = new URLSearchParams(location.search);
+      var scenario = PRESETS[qs.get("scenario")] ? qs.get("scenario") : "standard";
+      var aperture = clamp(parseFloat(qs.get("ap")) || 1.20, 0.60, 2.40);   // mm
+      var rpm      = clamp(parseFloat(qs.get("rpm")) || 1800, 600, 3600);
+
+      /* ---------- three.js セットアップ ---------- */
+      var holder = document.getElementById("gl");
+      var renderer = new THREE.WebGLRenderer({ antialias:true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      holder.appendChild(renderer.domElement);
+
+      var scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x0b1220);
+      scene.fog = new THREE.Fog(0x0b1220, 14, 26);
+
+      var camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
+      camera.position.set(6.6, 3.6, 7.8);
+
+      var controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.target.set(0, 0.55, 0);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.08;
+      controls.maxDistance = 14; controls.minDistance = 3;
+      controls.maxPolarAngle = Math.PI * 0.62;
+
+      scene.add(new THREE.AmbientLight(0xbdd2ee, 0.55));
+      var key = new THREE.DirectionalLight(0xffffff, 0.95);
+      key.position.set(5, 8, 4); scene.add(key);
+      var fill = new THREE.DirectionalLight(0x8fb4e8, 0.35);
+      fill.position.set(-6, 3, -4); scene.add(fill);
+      var under = new THREE.PointLight(0xf0a63c, 0.35, 10);
+      under.position.set(0, -1.2, 2.4); scene.add(under);
+
+      /* ---------- 装置の造形 ---------- */
+      var steel  = new THREE.MeshStandardMaterial({ color:0x8fa8c4, metalness:0.75, roughness:0.35 });
+      var steelD = new THREE.MeshStandardMaterial({ color:0x54677f, metalness:0.7,  roughness:0.45 });
+      var glassM = new THREE.MeshStandardMaterial({ color:0xaecdf2, metalness:0.1, roughness:0.12,
+                     transparent:true, opacity:0.13, side:THREE.DoubleSide, depthWrite:false });
+
+      var machine = new THREE.Group(); scene.add(machine);
+
+      /* 土台 */
+      var base = new THREE.Mesh(new THREE.CylinderGeometry(2.35, 2.5, 0.14, 56), steelD);
+      base.position.y = -2.11; machine.add(base);
+      var floorDisc = new THREE.Mesh(new THREE.CircleGeometry(7.5, 48),
+        new THREE.MeshStandardMaterial({ color:0x0e1830, roughness:1 }));
+      floorDisc.rotation.x = -Math.PI/2; floorDisc.position.y = -2.19; scene.add(floorDisc);
+
+      /* 筐体（透明シリンダー）＋上下リング */
+      var housing = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 2.3, 56, 1, true), glassM);
+      housing.position.y = 0.95; machine.add(housing);
+      function ring(r, y, tube){
+        var m = new THREE.Mesh(new THREE.TorusGeometry(r, tube||0.045, 12, 64), steel);
+        m.rotation.x = Math.PI/2; m.position.y = y; machine.add(m); return m;
+      }
+      ring(1.5, 2.1); ring(1.5, -0.2);
+
+      /* 排出シュート（円錐） */
+      var chute = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 0.34, 0.86, 56, 1, true), glassM);
+      chute.position.y = -0.63; machine.add(chute);
+      ring(0.34, -1.06, 0.035);
+
+      /* スクリーン（上に広い円錐台・孔あき表現） */
+      var SCR = { topY:1.75, botY:0.25, rTop:1.12, rBot:0.60 };
+      function screenR(y){
+        var t = (y - SCR.botY) / (SCR.topY - SCR.botY);
+        return SCR.rBot + (SCR.rTop - SCR.rBot) * clamp(t, 0, 1);
+      }
+      /* スクリーン: 孔あき板をキャンバステクスチャで描く（孔の大きさは目開きに連動） */
+      var scrCanvas = document.createElement("canvas");
+      scrCanvas.width = 1024; scrCanvas.height = 288;
+      var scrTex = new THREE.CanvasTexture(scrCanvas);
+      scrTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      function holeDiaFrac(ap){ return 0.25 + ap * 0.22; }   /* 目開きmm → 孔径（セル径比） */
+      function drawScreenTexture(){
+        var g = scrCanvas.getContext("2d");
+        var W = scrCanvas.width, H = scrCanvas.height;
+        g.clearRect(0, 0, W, H);
+        g.globalCompositeOperation = "source-over";
+        g.fillStyle = "rgba(158,184,214,0.60)";
+        g.fillRect(0, 0, W, H);
+        var cols = 80, rows = 20, cw = W / cols, ch = H / rows;
+        var r = Math.min(cw, ch) * 0.5 * holeDiaFrac(aperture);
+        for (var row = 0; row < rows; row++){
+          var off = (row % 2) * cw * 0.5;   /* 千鳥配置 */
+          for (var col = -1; col <= cols; col++){
+            var cx = col * cw + cw * 0.5 + off, cy = row * ch + ch * 0.5;
+            g.globalCompositeOperation = "source-over";
+            g.fillStyle = "rgba(24,36,56,0.85)";
+            g.beginPath(); g.arc(cx, cy, r + 1.6, 0, 6.2832); g.fill();
+            g.globalCompositeOperation = "destination-out";
+            g.beginPath(); g.arc(cx, cy, r, 0, 6.2832); g.fill();
+          }
+        }
+        g.globalCompositeOperation = "source-over";
+        scrTex.needsUpdate = true;
+      }
+      drawScreenTexture();
+      var scrGeo = new THREE.CylinderGeometry(SCR.rTop, SCR.rBot, SCR.topY-SCR.botY, 56, 1, true);
+      var screen = new THREE.Mesh(scrGeo, new THREE.MeshStandardMaterial({
+        map:scrTex, metalness:0.35, roughness:0.5, transparent:true,
+        side:THREE.DoubleSide, depthWrite:false }));
+      screen.position.y = (SCR.topY + SCR.botY) / 2; machine.add(screen);
+      ring(SCR.rTop, SCR.topY, 0.035); ring(SCR.rBot, SCR.botY, 0.035);
+
+      /* ホッパー（上部投入口） */
+      var hopper = new THREE.Mesh(new THREE.CylinderGeometry(0.98, 0.30, 0.55, 48, 1, true),
+        new THREE.MeshStandardMaterial({ color:0x8fa8c4, metalness:0.7, roughness:0.35,
+          transparent:true, opacity:0.55, side:THREE.DoubleSide }));
+      hopper.position.y = 2.38; machine.add(hopper);
+      ring(0.98, 2.66, 0.04);
+
+      /* モーター（上部）＋支持アーム */
+      var motor = new THREE.Group(); motor.position.y = 3.06; machine.add(motor);
+      var mBody = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.55, 32), steelD);
+      motor.add(mBody);
+      var mCap = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.28, 0.16, 32), steel);
+      mCap.position.y = 0.35; motor.add(mCap);
+      var mBand = new THREE.Mesh(new THREE.TorusGeometry(0.345, 0.03, 10, 40),
+        new THREE.MeshStandardMaterial({ color:0xf0a63c, metalness:0.4, roughness:0.5 }));
+      mBand.rotation.x = Math.PI/2; mBand.position.y = 0.1; motor.add(mBand);
+      [-1, 1].forEach(function(s){
+        var arm = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.07, 0.12), steel);
+        arm.position.set(s * 0.92, 2.86, 0); machine.add(arm);
+      });
+
+      /* シャフト＋インペラー（傾斜ブレード） */
+      var rotor = new THREE.Group(); machine.add(rotor);
+      var shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 2.35, 16), steel);
+      shaft.position.y = 1.62; rotor.add(shaft);
+      var hub = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.16, 0.22, 20), steelD);
+      hub.position.y = 0.52; rotor.add(hub);
+      /* ブレード: 円錐面に沿うリボン状にし、スクリーン内面から inset だけ内側に収める */
+      var BLADE = { yC:1.00, len:0.78, wid:0.30, thick:0.04, twist:0.45, inset:0.12 };
+      var slantTilt = Math.atan2(SCR.rTop - SCR.rBot, SCR.topY - SCR.botY);
+      var bladeMat = new THREE.MeshStandardMaterial({ color:0xd8b25e, metalness:0.65, roughness:0.35, side:THREE.DoubleSide });
+      for (var b=0; b<3; b++){
+        var bg = new THREE.Group();
+        bg.rotation.y = b * Math.PI * 2 / 3;
+        var arm = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.05, 0.07), bladeMat);
+        arm.position.set(0.37, 0.60, 0);
+        bg.add(arm);
+        var tilt = new THREE.Group();
+        tilt.position.set(screenR(BLADE.yC) - BLADE.inset, BLADE.yC, 0);
+        tilt.rotation.z = -slantTilt;
+        var blade = new THREE.Mesh(new THREE.BoxGeometry(BLADE.thick, BLADE.len, BLADE.wid), bladeMat);
+        blade.rotation.y = BLADE.twist;   /* 長軸まわりのひねり（掻き上げ角） */
+        tilt.add(blade); bg.add(tilt);
+        rotor.add(bg);
+      }
+
+      /* 受け容器（透明） */
+      var bin = new THREE.Group(); machine.add(bin);
+      var binWall = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.80, 0.95, 48, 1, true), glassM);
+      binWall.position.y = -1.56; bin.add(binWall);
+      var binBot = new THREE.Mesh(new THREE.CylinderGeometry(0.80, 0.80, 0.05, 48), steelD);
+      binBot.position.y = -2.02; bin.add(binBot);
+      var binRim = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.035, 10, 56), steel);
+      binRim.rotation.x = Math.PI/2; binRim.position.y = -1.09; bin.add(binRim);
+
+      /* ---------- 粒子（InstancedMesh） ---------- */
+      var pGeo = new THREE.IcosahedronGeometry(1, 0);
+      var pMat = new THREE.MeshStandardMaterial({ flatShading:true, roughness:0.85, metalness:0.05 });
+      var pMesh = new THREE.InstancedMesh(pGeo, pMat, MAXP);
+      pMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      scene.add(pMesh);
+      var dummy = new THREE.Object3D();
+      var tmpColor = new THREE.Color();
+
+      /* state: idle / feed / mill / exit / settled */
+      var parts = [];
+      for (var i=0; i<MAXP; i++){
+        parts.push({ state:"idle", d:0, x:0,y:-99,z:0, ang:0, rad:0, yBase:0, yPh:0,
+                     om:0, vy:0, feedDelay:0, px:0, py:0, pz:0, spin:rand(0,6.28), cls:"",
+                     fx:0, fy:0, fz:0, rad0:0, yBase0:0, radT:0.8, yBaseT:1, oT:1,
+                     sx:0, sy:0, sz:0, exitT:0 });
+        pMesh.setColorAt(i, tmpColor.setHex(0xd7e9fb));
+      }
+      function setPart(i){
+        var p = parts[i];
+        dummy.position.set(p.x, p.y, p.z);
+        dummy.rotation.set(p.spin, p.spin*1.7, 0);
+        var s = p.state === "idle" ? 0 : visR(p.d);
+        dummy.scale.set(s, s, s);
+        dummy.updateMatrix();
+        pMesh.setMatrixAt(i, dummy.matrix);
+      }
+      function paintPart(i){
+        pMesh.setColorAt(i, tmpColor.setHex(COL[classOf(parts[i].d)]));
+        if (pMesh.instanceColor) pMesh.instanceColor.needsUpdate = true;
+      }
+      function freeSlot(){
+        for (var j=0; j<MAXP; j++) if (parts[j].state === "idle") return j;
+        return -1;
+      }
+
+      /* ---------- 団粒（クラスター） ---------- */
+      var lumpMat = new THREE.MeshStandardMaterial({ color:COL.lump, flatShading:true, roughness:0.9 });
+      var lumps = [];   /* {group, health, ang, rad, yBase, om, nextRel} */
+      function makeLumpMesh(){
+        var g = new THREE.Group();
+        var n = 6 + Math.floor(Math.random()*4);   /* 6〜9個の顆粒が融合 */
+        for (var k=0; k<n; k++){
+          var m = new THREE.Mesh(pGeo, lumpMat);
+          var rr = rand(0.02, 0.085);
+          m.position.set(rand(-0.09,0.09), rand(-0.07,0.07), rand(-0.09,0.09));
+          m.scale.set(rr, rr*rand(0.75,1), rr);
+          m.rotation.set(rand(0,3), rand(0,3), rand(0,3));
+          g.add(m);
+        }
+        scene.add(g);
+        return g;
+      }
+      var flashes = [];  /* 解砕ハイライト */
+      var flashGeo = new THREE.SphereGeometry(1, 20, 14);
+      function spawnFlash(x, y, z){
+        var m = new THREE.Mesh(flashGeo, new THREE.MeshBasicMaterial({
+          color:0xf0a63c, transparent:true, opacity:0.55, wireframe:true }));
+        m.position.set(x, y, z); m.scale.set(0.15, 0.15, 0.15);
+        scene.add(m); flashes.push({ mesh:m, t:0 });
+      }
+
+      /* ---------- バッチ管理 ---------- */
+      var running = false, finished = false;
+      var feedTotal = 0, feedClasses = { fine:0, good:0, coarse:0 };
+      var lumpTotal = 0, lumpGone = 0, settledCount = 0;
+
+      function buildBatch(){
+        var prof = PRESETS[scenario];
+        var i, p;
+        for (i=0; i<MAXP; i++){ parts[i].state = "idle"; parts[i].y = -99; setPart(i); }
+        for (i=0; i<lumps.length; i++) scene.remove(lumps[i].group);
+        lumps = []; lumpTotal = 0; lumpGone = 0; settledCount = 0;
+        feedClasses = { fine:0, good:0, coarse:0 }; feedTotal = 0;
+
+        for (i=0; i<FEED_N; i++){
+          p = parts[i];
+          p.d = sampleSize(prof.d50, prof.span);
+          p.state = "feed";
+          /* ホッパーの中の粉の山として置く（宙に浮く円盤にしない）。
+             山の下の方から先に流れ落ちるよう、高さで遅延を付ける */
+          p.fy = rand(2.16, 2.56);
+          var hopR = 0.30 + (p.fy - 2.105) / 0.55 * 0.68;   /* その高さのホッパー内半径 */
+          var fr = Math.sqrt(Math.random()) * Math.max(0.05, hopR - 0.10) * 0.92;
+          p.ang = rand(0, Math.PI*2);
+          p.fx = Math.cos(p.ang) * fr; p.fz = Math.sin(p.ang) * fr;
+          p.feedDelay = (p.fy - 2.16) / 0.40 * 2.6 + rand(0, 0.25);
+          p.radT = rand(0.55, 0.95);
+          p.yBaseT = rand(0.55, 1.45);
+          p.yPh = rand(0, Math.PI*2);
+          p.om = rand(0.5, 0.85);
+          p.x = p.fx; p.z = p.fz; p.y = p.fy;
+          feedClasses[classOf(p.d)]++; feedTotal++;
+          paintPart(i); setPart(i);
+        }
+        /* 団粒: 供給の約16%相当を最大12個のクラスターで。
+           最初から機内に出現させず、ホッパー側から落ちてくる */
+        for (i=0; i<prof.lumps; i++){
+          var g = makeLumpMesh();
+          var L = { group:g, health:1, ang:rand(0,Math.PI*2), radF:rand(0.42,0.6),
+                    yBase:rand(0.7,1.25), yPh:rand(0,Math.PI*2), om:rand(0.45,0.65), nextRel:0.82,
+                    drop:0, born:i * 0.4 };
+          g.position.set(0, 2.35, 0);
+          lumps.push(L); lumpTotal++;
+        }
+        finished = false;
+        updateEffectTable();
+        refreshStats();
+      }
+
+      /* ---------- 受け容器への着地位置（山なりに） ---------- */
+      function pilePos(){
+        var n = settledCount;
+        var a = n * 2.39996;                       /* 黄金角で散らす */
+        var rr = 0.72 * Math.sqrt((n % 260) / 260);
+        var heap = Math.min(0.52, n * 0.0011);
+        return { x: Math.cos(a)*rr, z: Math.sin(a)*rr,
+                 y: -1.97 + heap * Math.max(0, 1 - rr/0.78) + rand(0, 0.02) };
+      }
+
+      /* ---------- シミュレーション ---------- */
+      var clock = new THREE.Clock();
+      var rotorAngle = 0, uiTimer = 0;
+
+      function threshold(){ return aperture * 1000 * 0.9; }  /* µm */
+
+      /* ミル内循環への合流: 今いる場所から軌道に入る（瞬間移動で出現させない）。
+         入口の半径・高さを保持し、約0.9秒かけて通常の循環軌道へなじませる。
+         呼び出し側は radT / yBaseT（なじんだ先の軌道）を先に設定しておくこと */
+      var curT = 0;
+      function enterMill(p, t){
+        p.state = "mill";
+        var dist = Math.sqrt(p.x * p.x + p.z * p.z);
+        p.ang = Math.atan2(p.z, p.x);
+        var denom = Math.max(0.2, screenR(clamp(p.y, SCR.botY, SCR.topY)) - visR(p.d) - 0.05);
+        p.rad0 = clamp(dist / denom, 0.06, 0.97);
+        p.rad = p.rad0;
+        p.yBase0 = clamp(p.y, 0.45, 1.55);
+        p.yBase = p.yBase0;
+        p.yPh = -0.9 * t;   /* うねりの位相を現在位置に合わせ、縦に跳ねない */
+        p.oT = 0;
+      }
+
+      function spawnGranule(x, y, z, d){
+        var idx = freeSlot(); if (idx < 0) return;
+        var p = parts[idx];
+        p.d = d;
+        p.x = x; p.y = y; p.z = z;
+        p.radT = rand(0.6, 0.95); p.yBaseT = rand(0.55, 1.45);
+        p.om = rand(0.5, 0.85);
+        enterMill(p, curT);
+        feedClasses[classOf(d)]++; feedTotal++;
+        paintPart(idx); setPart(idx);
+      }
+
+      function step(dt, t){
+        curT = t;
+        var omega = (rpm * 0.0022) * (finished ? 0.15 : 1);   /* スローモーション気味 */
+        rotorAngle += omega * dt;
+        rotor.rotation.y = rotorAngle;
+        var thr = threshold();
+        var inMill = 0, falling = 0;
+
+        for (var i=0; i<MAXP; i++){
+          var p = parts[i];
+          if (p.state === "idle" || p.state === "settled") continue;
+
+          if (p.state === "feed"){
+            if (!running) continue;
+            if (p.feedDelay > 0){ p.feedDelay -= dt; setPart(i); continue; }  /* ホッパーの山の中で待機 */
+            p.y -= dt * 1.5;
+            /* ホッパーの喉で中心へ絞られながら落ちる */
+            var fk = clamp((p.y - 1.95) / Math.max(0.05, p.fy - 1.95), 0.12, 1);
+            p.x = p.fx * fk; p.z = p.fz * fk;
+            if (p.y <= 1.58){ enterMill(p, t); }
+            setPart(i); continue;
+          }
+
+          if (p.state === "mill"){
+            inMill++;
+            p.ang += omega * p.om * dt * 2.2;
+            if (p.oT < 1){   /* 合流直後は軌道へなじませる */
+              p.oT = Math.min(1, p.oT + dt / 0.9);
+              var oe = p.oT * p.oT * (3 - 2 * p.oT);
+              p.rad = p.rad0 + (p.radT - p.rad0) * oe;
+              p.yBase = p.yBase0 + (p.yBaseT - p.yBase0) * oe;
+            }
+            var yy = p.yBase + Math.sin(t*0.9 + p.yPh) * 0.16;
+            yy = clamp(yy, 0.38, 1.62);
+            var rr = Math.max(0.12, (screenR(yy) - visR(p.d) - 0.05) * p.rad);
+            p.x = Math.cos(p.ang) * rr; p.z = Math.sin(p.ang) * rr; p.y = yy;
+            p.spin += dt * 2;
+
+            /* 通過判定: 目開き×0.9 以下だけが抜ける */
+            if (p.d <= thr){
+              var pp = pilePos();
+              p.px = pp.x; p.py = pp.y; p.pz = pp.z;
+              p.sx = p.x; p.sy = p.y; p.sz = p.z;   /* 抜け始めの位置（ここから滑り出る） */
+              p.state = "exit"; p.vy = 0; p.exitT = 0;
+              setPart(i); continue;
+            }
+            /* 砕けイベント: 頻度 = 0.55 × (回転数/1800) × (粒径/600)^0.7 回/秒 */
+            var lam = 0.55 * (rpm/1800) * Math.pow(p.d/600, 0.7);
+            if (Math.random() < lam * dt){
+              var before = classOf(p.d);
+              p.d *= rand(0.72, 0.90);
+              if (classOf(p.d) !== before) paintPart(i);
+              /* 欠けた分の一部が微粉として生まれる */
+              if (Math.random() < 0.45) spawnGranule(p.x, p.y, p.z, rand(28, 95));
+            }
+            setPart(i); continue;
+          }
+
+          if (p.state === "exit"){
+            falling++;
+            p.exitT += dt;
+            if (p.exitT < 0.26){
+              /* スクリーンを抜ける: 粉のある場所から、その角度のまま
+                 スクリーン面を横切って外側へ滑り出る（瞬間移動で出現させない） */
+              var eu = p.exitT / 0.26, ee = eu * eu * (3 - 2 * eu);
+              var ea = Math.atan2(p.sz, p.sx);
+              var er = screenR(clamp(p.sy, SCR.botY, SCR.topY)) + 0.30;
+              p.x = p.sx + (Math.cos(ea) * er - p.sx) * ee;
+              p.z = p.sz + (Math.sin(ea) * er - p.sz) * ee;
+              p.y = p.sy - 0.06 * ee;
+            } else {
+              p.vy += 6.5 * dt;
+              p.y -= p.vy * dt;
+              var k = clamp((0.2 - p.y) / 1.4, 0, 1) * 0.12;
+              p.x += (p.px - p.x) * k; p.z += (p.pz - p.z) * k;
+              if (p.y <= p.py){
+                p.y = p.py; p.x = p.px; p.z = p.pz;
+                p.state = "settled"; settledCount++;
+              }
+            }
+            p.spin += dt * 3;
+            setPart(i); continue;
+          }
+        }
+
+        /* 団粒: 回転数に比例して削れ、顆粒を放出しながら縮む。絶対にそのままでは抜けない */
+        for (var li = lumps.length - 1; li >= 0; li--){
+          var L = lumps[li];
+          L.ang += omega * L.om * dt * 2.2;
+          var ly = L.yBase + Math.sin(t*0.8 + L.yPh) * 0.13;
+          var lr = Math.max(0.15, (screenR(ly) - 0.16) * L.radF);
+          var lox = Math.cos(L.ang)*lr, loz = Math.sin(L.ang)*lr;
+          if (L.drop < 1){
+            /* 投入直後: ホッパー側（軸上・上部）から軌道へなじませる */
+            if (t > L.born) L.drop = Math.min(1, L.drop + dt / 0.7);
+            var de = L.drop * L.drop * (3 - 2 * L.drop);
+            L.group.position.set(lox * de, 2.35 + (ly - 2.35) * de, loz * de);
+          } else {
+            L.group.position.set(lox, ly, loz);
+          }
+          L.group.rotation.y += dt * 1.5;
+          var s = 0.45 + L.health * 0.75;
+          L.group.scale.set(s, s, s);
+          if (running && !finished && L.drop >= 1){
+            L.health -= dt * 0.045 * (rpm/1800);
+            if (L.health <= L.nextRel && L.health > 0){
+              L.nextRel -= 0.18;
+              spawnGranule(L.group.position.x, ly, L.group.position.z, rand(150, 520));
+            }
+            if (L.health <= 0){
+              spawnFlash(L.group.position.x, ly, L.group.position.z);
+              for (var q=0; q<3; q++)
+                spawnGranule(L.group.position.x, ly, L.group.position.z, rand(120, 480));
+              scene.remove(L.group);
+              lumps.splice(li, 1);
+              lumpGone++;
+            }
+          }
+        }
+
+        /* 解砕ハイライトの減衰 */
+        for (var fi = flashes.length - 1; fi >= 0; fi--){
+          var f = flashes[fi]; f.t += dt;
+          var fs = 0.15 + f.t * 1.5;
+          f.mesh.scale.set(fs, fs, fs);
+          f.mesh.material.opacity = Math.max(0, 0.55 * (1 - f.t / 0.6));
+          if (f.t > 0.6){ scene.remove(f.mesh); flashes.splice(fi, 1); }
+        }
+
+        if (running && !finished && inMill === 0 && falling === 0 && lumps.length === 0){
+          var anyFeed = false;
+          for (var j=0; j<MAXP; j++) if (parts[j].state === "feed") { anyFeed = true; break; }
+          if (!anyFeed) finished = true;
+        }
+        pMesh.instanceMatrix.needsUpdate = true;
+      }
+
+      /* ---------- 出力表示 ---------- */
+      var el = function(id){ return document.getElementById(id); };
+      var badgeNow = el("badgeNow"), badgeDetail = el("badgeDetail");
+
+      function counts(){
+        var inMill = { fine:0, good:0, coarse:0, n:0 }, prod = { fine:0, good:0, coarse:0, n:0 };
+        for (var i=0; i<MAXP; i++){
+          var p = parts[i];
+          if (p.state === "mill" || p.state === "exit"){ inMill[classOf(p.d)]++; inMill.n++; }
+          else if (p.state === "settled"){ prod[classOf(p.d)]++; prod.n++; }
+        }
+        return { inMill:inMill, prod:prod };
+      }
+
+      function refreshStats(){
+        var c = counts();
+        var total = Math.max(1, feedTotal);
+        var passed = c.prod.n / total * 100;
+        var retainedCoarse = c.inMill.coarse / total * 100;
+        var finesInProd = c.prod.n ? c.prod.fine / c.prod.n * 100 : 0;
+        el("stPassed").textContent = passed.toFixed(0) + " %";
+        el("stRetained").textContent = retainedCoarse.toFixed(0) + " %";
+        el("stFines").textContent = finesInProd.toFixed(0) + " %";
+        el("stLumps").innerHTML = lumpGone + " <em>/ " + lumpTotal + " 個</em>";
+        drawChart(c);
+
+        /* 状態バッジ */
+        var now = "整粒中", detail = "", warn = false;
+        var retainedFrac = feedTotal ? c.inMill.n / feedTotal : 0;
+        var coarseInProd = c.prod.n ? c.prod.coarse / c.prod.n * 100 : 0;
+        if (finished){
+          now = "整粒完了";
+          detail = "すべての粒が目開き以下になり、通過しました。";
+        } else if (aperture <= 0.90 && retainedFrac >= 0.55 && PRESETS[scenario].d50 >= 200){
+          now = "目開きが細かく機内に滞留"; warn = true;
+          detail = "目開き " + aperture.toFixed(2) + " mm に対して供給が粗く、粒がなかなか抜けられません。";
+        } else if (lumps.length > 0){
+          now = "ダマを解砕中"; warn = true;
+          detail = "団粒はそのままでは抜けません。インペラー際で削れ、顆粒を放ちながら縮んでいます（残り " + lumps.length + " 個）。";
+        } else if (finesInProd >= 28 && c.prod.n > 40){
+          now = "微粉が増えています"; warn = true;
+          detail = "砕けのたびに欠けた分が微粉になっています。回転数を下げると落ち着きます。";
+        } else if (aperture >= 1.80 && coarseInProd >= 8){
+          now = "粗い粒がそのまま通過"; warn = true;
+          detail = "目開きが粗く、大粒が砕ける前に抜けています。粒度がそろいません。";
+        } else if (running){
+          detail = "目開き " + aperture.toFixed(2) + " mm 以下になった粒だけがスクリーンを抜けています。";
+        } else {
+          now = "待機中";
+          detail = "「投入スタート」で整粒が始まります。";
+        }
+        badgeNow.textContent = now;
+        badgeNow.className = "now" + (warn ? " warn" : "");
+        badgeDetail.textContent = detail;
+        el("startBtn").disabled = running && !finished;
+      }
+
+      /* ---------- 棒グラフ（供給 vs 製品） ---------- */
+      var chart = el("chart"), ctx = chart.getContext("2d");
+      function drawChart(c){
+        var W = chart.width, H = chart.height;
+        ctx.clearRect(0, 0, W, H);
+        var labels = ["微粉", "整った粒", "大粒"];
+        var keys = ["fine", "good", "coarse"];
+        var feedT = Math.max(1, feedClasses.fine + feedClasses.good + feedClasses.coarse);
+        var prodT = Math.max(1, c.prod.n);
+        var base = H - 26, top = 14, maxH = base - top;
+        ctx.font = "11px sans-serif";
+        for (var gIdx=0; gIdx<3; gIdx++){
+          var gx = 26 + gIdx * 98;
+          var fv = (feedClasses[keys[gIdx]] / feedT) * 100;
+          var pv = (c.prod[keys[gIdx]] / prodT) * 100;
+          ctx.fillStyle = "#5b7ba6";
+          ctx.fillRect(gx, base - fv/100*maxH, 26, fv/100*maxH);
+          ctx.fillStyle = "#f0a63c";
+          ctx.fillRect(gx + 32, base - pv/100*maxH, 26, pv/100*maxH);
+          ctx.fillStyle = "#e8eef7";
+          ctx.textAlign = "center";
+          ctx.fillText(Math.round(fv) + "", gx + 13, base - fv/100*maxH - 4);
+          ctx.fillText(Math.round(pv) + "", gx + 45, base - pv/100*maxH - 4);
+          ctx.fillStyle = "#9db2cc";
+          ctx.fillText(labels[gIdx], gx + 29, base + 16);
+        }
+        ctx.strokeStyle = "#24344f";
+        ctx.beginPath(); ctx.moveTo(14, base + 0.5); ctx.lineTo(W - 6, base + 0.5); ctx.stroke();
+        ctx.fillStyle = "#5b7ba6"; ctx.fillRect(14, 2, 10, 10);
+        ctx.fillStyle = "#9db2cc"; ctx.textAlign = "left"; ctx.fillText("供給", 28, 11);
+        ctx.fillStyle = "#f0a63c"; ctx.fillRect(66, 2, 10, 10);
+        ctx.fillStyle = "#9db2cc"; ctx.fillText("製品", 80, 11);
+      }
+
+      /* ---------- ゲーム本体での効き ---------- */
+      function gameEffect(d50, span, flow){
+        return {
+          d50: Math.max(70, d50 - 14),
+          span: clamp(span - 0.15, 0.8, 3.6),
+          flow: clamp(flow + 3, 5, 95)
+        };
+      }
+      function updateEffectTable(){
+        var p = PRESETS[scenario], a = gameEffect(p.d50, p.span, p.flow);
+        el("efD50b").textContent = p.d50 + " µm";
+        el("efD50a").textContent = a.d50 + " µm";
+        el("efSpanb").textContent = p.span.toFixed(2);
+        el("efSpana").textContent = a.span.toFixed(2);
+        el("efFlowb").textContent = p.flow;
+        el("efFlowa").textContent = a.flow;
+      }
+
+      /* ---------- UI 配線 ---------- */
+      var apRange = el("apRange"), rpmRange = el("rpmRange");
+      apRange.value = aperture; rpmRange.value = rpm;
+      el("apOut").textContent = aperture.toFixed(2) + " mm";
+      el("rpmOut").textContent = rpm + " rpm";
+      apRange.addEventListener("input", function(){
+        aperture = parseFloat(apRange.value);
+        el("apOut").textContent = aperture.toFixed(2) + " mm";
+        drawScreenTexture();   /* 孔の大きさを目開きに連動 */
+      });
+      rpmRange.addEventListener("input", function(){
+        rpm = parseInt(rpmRange.value, 10);
+        el("rpmOut").textContent = rpm + " rpm";
+      });
+
+      var presetBtns = document.querySelectorAll("#presetBtns button");
+      function markPreset(){
+        for (var i=0; i<presetBtns.length; i++)
+          presetBtns[i].classList.toggle("on", presetBtns[i].getAttribute("data-scenario") === scenario);
+      }
+      for (var pi=0; pi<presetBtns.length; pi++){
+        presetBtns[pi].addEventListener("click", function(){
+          scenario = this.getAttribute("data-scenario");
+          markPreset(); buildBatch(); running = true; refreshStats();
+        });
+      }
+      el("startBtn").addEventListener("click", function(){ running = true; refreshStats(); });
+      el("resetBtn").addEventListener("click", function(){ buildBatch(); running = true; refreshStats(); });
+
+      /* ---------- リサイズ＆描画ループ ---------- */
+      function resize(){
+        var w = holder.clientWidth, h = holder.clientHeight;
+        if (w === 0 || h === 0) return;
+        renderer.setSize(w, h);
+        camera.aspect = w / h; camera.updateProjectionMatrix();
+      }
+      window.addEventListener("resize", resize);
+
+      function loop(){
+        requestAnimationFrame(loop);
+        var dt = Math.min(clock.getDelta(), 0.05);
+        var t = clock.elapsedTime;
+        if (running || finished) step(dt, t);
+        else { rotor.rotation.y += dt * 0.15; pMesh.instanceMatrix.needsUpdate = true; }
+        uiTimer += dt;
+        if (uiTimer > 0.2){ uiTimer = 0; refreshStats(); }
+        controls.update();
+        renderer.render(scene, camera);
+      }
+
+      markPreset();
+      buildBatch();
+      running = true;             /* 読み込み時は標準の顆粒で自動スタート */
+      refreshStats();
+      resize();
+      loop();
+    })();
+    </script>
+    <!-- ===== サイト統合用の挿入（ここから）: 埋め込み（embed=1）対応。
+         シーン本体のコードは正本のまま一切変更していない。 ===== -->
+    <script src="controls-spec.js"></script>
+    <style>
+      /* embed時はヘッダーと操作パネルを隠し、ステージだけを枠いっぱいに。
+         controls-spec の共通 embed CSS に、このページ固有の上書きを足す。 */
+      html.embed .layout{ height:100dvh !important; max-width:none !important; padding:0 !important; gap:0 !important; }
+      html.embed .panel{ display:none !important; }
+      html.embed .stage{ height:100% !important; min-height:0 !important; border:none !important; border-radius:0 !important; }
+    </style>
+    <!-- ヒントはこのページ自身の凡例カード内に既にあるので、追加のピルは出さない -->
+    <!-- ===== サイト統合用の挿入（ここまで） ===== -->
+</body>
+</html>

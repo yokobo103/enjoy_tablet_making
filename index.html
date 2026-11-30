@@ -718,40 +718,45 @@ body.tut-active .nyabit-bubble{max-width:min(430px,calc(100vw - 28px))}
 .view3d-btn{background:var(--panel);border:2px solid var(--teal);color:var(--ink);border-radius:9px;padding:7px 13px;font:inherit;font-weight:900;font-size:.84rem;cursor:pointer}
 .view3d-btn:hover{filter:brightness(1.06)}
 <style>
-/* ===== v64: プロローグ — 「人が飲む薬」から入り、ライン全体を目的で見て、
-   最初の工程へ降りる入口。初回はチュートリアルの前に一度だけ自動で開き、
-   以後はメニューからいつでも見直せる。 ===== */
-.pro-overlay{align-items:center;z-index:340}
-.pro-panel{background:var(--panel);color:var(--ink);border-radius:18px;box-shadow:var(--shadow);max-width:940px;width:100%;padding:30px 34px 22px;max-height:calc(100vh - 28px);display:flex;flex-direction:column}
+/* ===== v65: プロローグ — 工場見学ムービー。「人が飲む薬」から入り、
+   ラインを1駅ずつ巡る: 各駅で工程3Dが実際に動き、ニャビットが
+   「なんのため」を1行で言う。最後に最初の工程へ降りて、
+   初回はチュートリアルへ渡す。以後はメニューから見直せる。
+   継ぎ目の文法はチュートリアルと揃える: 背景の暗さはチュートリアルの
+   シェードと同じ濃さ、ニャビットは左下（丸アイコン＋吹き出し）、
+   前進ボタンは右下のアンバーのピル、閉じるときはフェードで渡す。 ===== */
+.pro-overlay{align-items:flex-start;z-index:340;background:rgba(10,18,16,.8);transition:opacity .3s ease}
+.pro-overlay.pro-closing{opacity:0}
+.pro-panel{background:var(--panel);color:var(--ink);border-radius:18px;box-shadow:var(--shadow);max-width:1060px;width:100%;padding:18px 20px 16px;max-height:calc(100dvh - 118px);display:flex;flex-direction:column}
+.pro-route{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-bottom:12px;flex:none}
+.pro-route-chip{border:1.5px solid var(--line);background:var(--panel-2);border-radius:999px;padding:5px 12px;font-size:.8rem;font-weight:700;color:var(--ink-soft);white-space:nowrap}
+.pro-route-chip.on{border-color:var(--amber);background:var(--amber-soft);color:var(--ink);font-weight:900}
+.pro-route-chip.done{border-color:var(--teal);color:var(--teal-dark)}
+.pro-route-arrow{color:var(--ink-soft);font-size:.75rem}
 .pro-scenes{overflow-y:auto;min-height:0}
-.pro-nyabit,.pro-foot{flex:none}
 .pro-scene{text-align:center}
 .pro-title{font-size:1.65rem;font-weight:900;margin:6px 0 12px}
 .pro-text{font-size:1.02rem;line-height:1.75;margin:4px 0}
 .pro-tablet-wrap{display:flex;justify-content:center;margin:2px 0 4px}
-.pro-flow{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin:16px 0 10px;text-align:center}
-.pro-step{background:var(--panel-2);border:1.5px solid var(--line);border-radius:12px;padding:12px 8px 10px}
-.pro-step-no{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--teal);color:#fff;font-weight:900;font-size:.8rem}
-.pro-step-verb{font-weight:900;font-size:1.02rem;margin-top:6px}
-.pro-step-name{font-size:.72rem;color:var(--ink-soft);font-weight:700;margin-top:2px}
-.pro-step p{font-size:.78rem;line-height:1.55;color:var(--ink-soft);margin:6px 0 0}
-.pro-mini-flow{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:14px 0}
-.pro-mini-flow span{border:1.5px solid var(--line);background:var(--panel-2);border-radius:999px;padding:5px 12px;font-size:.82rem;font-weight:700;color:var(--ink-soft)}
-.pro-mini-flow span.on{border-color:var(--amber);background:var(--amber-soft);color:var(--ink);font-weight:900}
-.pro-nyabit{display:flex;gap:12px;align-items:center;background:var(--panel-2);border:1.5px solid var(--line);border-radius:14px;padding:10px 14px;margin-top:18px;text-align:left}
-.pro-nyabit img{width:52px;height:52px;object-fit:contain;flex:none}
-.pro-nyabit p{margin:0;font-size:.95rem;line-height:1.6;font-weight:700}
-.pro-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px}
-.pro-progress{display:flex;align-items:center;gap:7px}
-.pro-dot{width:9px;height:9px;border-radius:50%;background:var(--line)}
-.pro-dot.on{background:var(--teal)}
-.pro-count{font-size:.78rem;color:var(--ink-soft);font-weight:700;margin-left:4px}
-.pro-nav{display:flex;gap:10px;align-items:center}
-.pro-quiet{background:none;border:none;color:var(--ink-soft);font:inherit;font-size:.88rem;font-weight:700;cursor:pointer;padding:8px 6px}
+.pro-stage3d{position:relative;width:100%;height:min(54dvh,560px);border-radius:14px;overflow:hidden;background:#0b1220;border:1px solid var(--line)}
+.pro-frame{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
+.pro-stage-load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#9fb4cc;font-size:.9rem;font-weight:700}
+.pro-station-tag{position:absolute;bottom:12px;right:12px;z-index:3;background:rgba(10,22,38,.78);color:#eaf2fb;border-radius:999px;padding:7px 14px;display:flex;gap:9px;align-items:baseline;pointer-events:none}
+.pro-station-verb{font-weight:900;font-size:1rem}
+.pro-station-name{font-size:.78rem;opacity:.85;font-weight:700}
+.pro-nyabit{position:absolute;left:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:350;display:flex;gap:10px;align-items:flex-end;max-width:min(440px,calc(100vw - 250px))}
+.pro-nyabit-icon{width:52px;height:52px;border-radius:50%;border:2px solid var(--teal);background:#fff;overflow:hidden;flex:none;box-shadow:var(--shadow)}
+.pro-nyabit-icon img{width:100%;height:100%;object-fit:cover;display:block}
+.pro-nyabit-bubble{background:var(--panel);border:2px solid var(--teal);border-radius:14px;box-shadow:var(--shadow);padding:8px 12px 10px;text-align:left}
+.pro-nyabit-name{font-size:.72rem;font-weight:900;color:var(--teal-dark)}
+.pro-nyabit-bubble p{margin:2px 0 0;font-size:.9rem;line-height:1.55;font-weight:700}
+.pro-nyabit-bubble p.pro-nyabit-watch{font-size:.78rem;line-height:1.5;color:var(--ink-soft)}
+.pro-nav{position:absolute;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:350;display:flex;gap:10px;align-items:center}
+.pro-quiet{background:var(--panel);border:1.5px solid var(--line);color:var(--ink-soft);font:inherit;font-size:.88rem;font-weight:700;cursor:pointer;padding:9px 14px;border-radius:999px;box-shadow:var(--shadow)}
 .pro-quiet:hover{color:var(--ink)}
 .pro-next{background:var(--amber);color:#1a1200;border:2px solid #fff;border-radius:12px;padding:12px 26px;font:inherit;font-weight:900;font-size:1.02rem;cursor:pointer;animation:proGlow 1.6s ease-in-out infinite}
 @keyframes proGlow{0%,100%{box-shadow:0 0 0 0 rgba(240,184,74,.55)}50%{box-shadow:0 0 0 9px rgba(240,184,74,0)}}
-@media(max-width:760px){.pro-flow{grid-template-columns:repeat(2,1fr)}.pro-panel{padding:22px 18px 16px}.pro-title{font-size:1.35rem}}
+@media(max-width:760px){.pro-panel{padding:14px 12px 12px;max-height:calc(100dvh - 150px)}.pro-title{font-size:1.35rem}.pro-stage3d{height:44dvh}.pro-nyabit{max-width:calc(100vw - 28px);bottom:calc(78px + env(safe-area-inset-bottom,0px))}}
 </style>
 </head>
 <body>
@@ -857,7 +862,7 @@ body.tut-active .nyabit-bubble{max-width:min(430px,calc(100vw - 28px))}
 <div class="menu-list">
 <button type="button" class="menu-item" id="menuZukanBtn"><span class="mi-ico" aria-hidden="true">📖</span><span class="mi-main"><span class="mi-title">トラブル図鑑</span><span class="mi-sub">遭遇したトラブルだけが記録されます</span></span><span class="mi-new" id="zkNewMark">NEW</span><span class="mi-count" id="zkCount">解放 0 / 19</span></button>
 <button type="button" class="menu-item" id="menuAchBtn"><span class="mi-ico" aria-hidden="true">🏅</span><span class="mi-main"><span class="mi-title">実績</span><span class="mi-sub">合格でプロフィール、図鑑でトラブルメーカーの称号が増えます</span></span><span class="mi-new" id="achNewMark">NEW</span><span class="mi-count" id="achCount">獲得 0 / 9</span></button>
-<button type="button" class="menu-item" id="menuPrologueBtn"><span class="mi-ico" aria-hidden="true">🎬</span><span class="mi-main"><span class="mi-title">プロローグ</span><span class="mi-sub">「人が飲む薬」から、ライン全体の役割をもう一度見る</span></span></button>
+<button type="button" class="menu-item" id="menuPrologueBtn"><span class="mi-ico" aria-hidden="true">🎬</span><span class="mi-main"><span class="mi-title">プロローグ</span><span class="mi-sub">「人が飲む薬」から、ラインを工場見学でもう一度見る</span></span></button>
 <button type="button" class="menu-item danger" id="menuResetBtn"><span class="mi-ico" aria-hidden="true">🗑️</span><span class="mi-main"><span class="mi-title">記録をリセット</span><span class="mi-sub">図鑑・実績・品目クリア記録・チュートリアルとプロローグの既読を消します（確認画面が出ます）</span></span></button>
 <label class="menu-item nyabit-toggle-item" for="nyabitToggleChk"><span class="mi-ico" aria-hidden="true">🐾</span><span class="mi-main"><span class="mi-title">ニャビット表示</span><span class="mi-sub">案内役の表示ON／OFF。左下のニャビットをクリックしても切り替えられます。OFFでも予兆・問題行・原因チェーンはそのまま表示されます（設定は次回も維持されます）</span></span><input type="checkbox" class="nyabit-toggle" id="nyabitToggleChk" checked aria-label="ニャビット表示のON／OFF"></label>
 </div>
@@ -879,6 +884,7 @@ body.tut-active .nyabit-bubble{max-width:min(430px,calc(100vw - 28px))}
 </div>
 <div class="zk-overlay pro-overlay" id="prologueOverlay" role="dialog" aria-modal="true" aria-label="プロローグ">
 <div class="pro-panel">
+<div class="pro-route" id="proRoute" aria-label="見学ルート"></div>
 <div class="pro-scenes">
 <section class="pro-scene" data-pro="0">
 <div class="pro-tablet-wrap"><svg width="220" height="160" viewBox="0 0 220 160" role="img" aria-label="完成した錠剤"><defs><radialGradient id="proTabGrad" cx="0.38" cy="0.32" r="0.95"><stop offset="0" stop-color="#ffffff"/><stop offset="0.7" stop-color="#f1f3f0"/><stop offset="1" stop-color="#dde2dc"/></radialGradient></defs><ellipse cx="110" cy="134" rx="74" ry="10" fill="rgba(0,0,0,.18)"/><circle cx="110" cy="78" r="56" fill="url(#proTabGrad)" stroke="#c3c9c3" stroke-width="1.5"/><ellipse cx="88" cy="52" rx="26" ry="13" fill="rgba(255,255,255,.55)"/><line x1="64" y1="78" x2="156" y2="78" stroke="#b4bab4" stroke-width="4" stroke-linecap="round"/></svg></div>
@@ -887,31 +893,33 @@ body.tut-active .nyabit-bubble{max-width:min(430px,calc(100vw - 28px))}
 <p class="pro-text">だから、合格した錠剤だけが人の手に届く。不合格の錠剤は、届かない。</p>
 </section>
 <section class="pro-scene" data-pro="1" hidden>
-<h2 class="pro-title">粉が、錠剤になるまで</h2>
-<div class="pro-flow">
-<div class="pro-step"><span class="pro-step-no">1</span><div class="pro-step-verb">混ぜる</div><div class="pro-step-name">予備混合</div><p>薬の成分を、粉全体に均一に散らす</p></div>
-<div class="pro-step"><span class="pro-step-no">2</span><div class="pro-step-verb">粒を育てる</div><div class="pro-step-name">造粒・乾燥・整粒</div><p>バラバラの粉を、大きさのそろった粒に</p></div>
-<div class="pro-step"><span class="pro-step-no">3</span><div class="pro-step-verb">仕上げに混ぜる</div><div class="pro-step-name">後末混合・滑沢剤混合</div><p>飲んだあと崩れる材料と、型にくっつかない材料を足す</p></div>
-<div class="pro-step"><span class="pro-step-no">4</span><div class="pro-step-verb">形にする</div><div class="pro-step-name">打錠</div><p>押し固めて、錠剤の姿に</p></div>
-<div class="pro-step"><span class="pro-step-no">5</span><div class="pro-step-verb">膜で包む</div><div class="pro-step-name">コーティング</div><p>薄い膜で守って、飲みやすく</p></div>
-<div class="pro-step"><span class="pro-step-no">6</span><div class="pro-step-verb">検査する</div><div class="pro-step-name">最終QC</div><p>重さ・硬さ・溶け方を調べて、確かめる</p></div>
-</div>
-<p class="pro-text">どの工程にも、飲む人のための役割がある。</p>
+<div class="pro-stage3d" id="proStage1"><div class="pro-stage-load">3Dを読み込んでいます…</div><div class="pro-station-tag"><span class="pro-station-verb">混ぜる</span><span class="pro-station-name">混合機</span></div></div>
 </section>
 <section class="pro-scene" data-pro="2" hidden>
+<div class="pro-stage3d" id="proStage2"><div class="pro-stage-load">3Dを読み込んでいます…</div><div class="pro-station-tag"><span class="pro-station-verb">粒を育てる</span><span class="pro-station-name">流動層造粒</span></div></div>
+</section>
+<section class="pro-scene" data-pro="3" hidden>
+<div class="pro-stage3d" id="proStage3"><div class="pro-stage-load">3Dを読み込んでいます…</div><div class="pro-station-tag"><span class="pro-station-verb">大きさをそろえる</span><span class="pro-station-name">整粒（コーミル）</span></div></div>
+</section>
+<section class="pro-scene" data-pro="4" hidden>
+<div class="pro-stage3d" id="proStage4"><div class="pro-stage-load">3Dを読み込んでいます…</div><div class="pro-station-tag"><span class="pro-station-verb">仕上げに混ぜる</span><span class="pro-station-name">後末・滑沢剤混合</span></div></div>
+</section>
+<section class="pro-scene" data-pro="5" hidden>
+<div class="pro-stage3d" id="proStage5"><div class="pro-stage-load">3Dを読み込んでいます…</div><div class="pro-station-tag"><span class="pro-station-verb">形にする</span><span class="pro-station-name">打錠</span></div></div>
+</section>
+<section class="pro-scene" data-pro="6" hidden>
+<div class="pro-stage3d" id="proStage6"><div class="pro-stage-load">3Dを読み込んでいます…</div><div class="pro-station-tag"><span class="pro-station-verb">膜で包む</span><span class="pro-station-name">フィルムコーティング</span></div></div>
+</section>
+<section class="pro-scene" data-pro="7" hidden>
+<div class="pro-tablet-wrap"><svg width="150" height="110" viewBox="0 0 220 160" role="img" aria-label="完成した錠剤"><defs><radialGradient id="proTabGrad2" cx="0.38" cy="0.32" r="0.95"><stop offset="0" stop-color="#ffffff"/><stop offset="0.7" stop-color="#f1f3f0"/><stop offset="1" stop-color="#dde2dc"/></radialGradient></defs><ellipse cx="110" cy="134" rx="74" ry="10" fill="rgba(0,0,0,.18)"/><circle cx="110" cy="78" r="56" fill="url(#proTabGrad2)" stroke="#c3c9c3" stroke-width="1.5"/><ellipse cx="88" cy="52" rx="26" ry="13" fill="rgba(255,255,255,.55)"/><line x1="64" y1="78" x2="156" y2="78" stroke="#b4bab4" stroke-width="4" stroke-linecap="round"/></svg></div>
 <h2 class="pro-title">さあ、粉の前に立とう</h2>
-<div class="pro-mini-flow"><span class="on">混ぜる</span><span>粒を育てる</span><span>仕上げに混ぜる</span><span>形にする</span><span>膜で包む</span><span>検査する</span></div>
 <p class="pro-text">最初の工程は「予備混合」。薬の粉を全体に散らすところから、製造が始まります。</p>
 <p class="pro-text" id="proScene3Sub"></p>
 </section>
 </div>
-<div class="pro-nyabit"><img id="proNyabitImg" alt="ニャビット"><p id="proNyabitLine"></p></div>
-<div class="pro-foot">
-<button type="button" class="pro-quiet" id="proSkipBtn">スキップ</button>
-<div class="pro-progress"><span class="pro-dot on"></span><span class="pro-dot"></span><span class="pro-dot"></span></div>
-<div class="pro-nav"><button type="button" class="pro-quiet" id="proBackBtn" style="visibility:hidden">← もどる</button><button type="button" class="pro-next" id="proNextBtn">つぎへ →</button></div>
 </div>
-</div>
+<div class="pro-nyabit" id="proNyabit"><div class="pro-nyabit-icon"><img id="proNyabitImg" alt="ニャビット"></div><div class="pro-nyabit-bubble"><span class="pro-nyabit-name">ニャビット</span><p id="proNyabitLine"></p><p class="pro-nyabit-watch" id="proNyabitWatch"></p></div></div>
+<div class="pro-nav"><button type="button" class="pro-quiet" id="proSkipBtn">スキップ</button><button type="button" class="pro-quiet" id="proBackBtn" style="visibility:hidden">← もどる</button><button type="button" class="pro-next" id="proNextBtn">つぎへ →</button></div>
 </div>
 <div class="zk-overlay" id="resetOverlay" role="dialog" aria-modal="true" aria-label="記録のリセット確認">
 <div class="zk-panel reset-panel">
@@ -3365,19 +3373,27 @@ function closeTutEnd(){ var ov=$("tutEndOverlay"); if(ov){ ov.classList.remove("
  if(!seen){ if(!prologueFirstRunGate())setTimeout(function(){ openTutorial(); },60); }
 })();
 
-/* ===== v64: プロローグ — purpose before operation =====
-   Three short scenes shown once, before the tutorial, on the very
-   first visit: (1) the finished tablet and the stakes — this is
-   medicine a person swallows, and only passing tablets reach them;
-   (2) the whole line at a glance, each stage named by its PURPOSE
-   (the words a zero-knowledge player can hold on to), with the real
-   stage names kept small underneath; (3) the descent to the first
+/* ===== v65: プロローグ — factory tour =====
+   A guided tour shown once, before the tutorial, on the very first
+   visit: (0) the finished tablet and the stakes — this is medicine a
+   person swallows, and only passing tablets reach them; (1-6) the
+   line, one station at a time, each station's real 3D exhibit running
+   live in embed mode while Nyabit says, in one line, what the stage
+   is FOR (plus one "watch for" line); (7) the descent to the first
    stage, 予備混合. Skippable at every point; finishing or skipping
    marks PROLOGUE_KEY and hands over to the tutorial when this was
    the first-run gate. Re-entry lives in the menu (プロローグ), which
-   opens it without the tutorial hand-off. Nyabit speaks one short
-   line per scene, reusing the existing expression faces. Nothing in
-   the game model, tutorial or records is touched. */
+   opens it without the tutorial hand-off.
+   Seam with the tutorial: the tour borrows the tutorial's grammar —
+   the dim is the same rgba(10,18,16,.55) as the tutorial shades,
+   Nyabit sits at the bottom-left as the same round icon + teal
+   bubble the game itself uses, the forward button is the same amber
+   pill at the bottom-right, and closing into the tutorial fades out
+   instead of cutting, so the game's own Nyabit takes over in the
+   same corner without a visible hand-off jolt.
+   Station iframes are created lazily (current + next preloaded) and
+   kept alive while the tour is open, so going back is instant.
+   Nothing in the game model, tutorial or records is touched. */
 var PROLOGUE_KEY="tabletGamePrologueSeen.v1";
 /* NOTE: initTutorial (above) calls prologueFirstRunGate() BEFORE this
    block's var assignments execute, so the gate and its helpers must
@@ -3385,13 +3401,40 @@ var PROLOGUE_KEY="tabletGamePrologueSeen.v1";
    key, and proTutPending is declared without an initializer (the
    gate's assignment would otherwise be overwritten by a later
    "=false" when execution reaches this block). */
-var proScene=0, proOpen=false;
+var proScene=0, proOpen=false, proClosing=false;
 var proTutPending;
-var PRO_SCENES=[
- {face:"excited", line:"ボクはニャビット、この工場の案内役！ まずはゴールの姿から見てほしい"},
- {face:"idea", line:"工程は9つあるけど、役割で見るとこの6つ。目的で覚えるのがコツだよ"},
- {face:"success", line:"解析完了！ あとは触りながら覚えるのが一番早いよ"}
+var PRO_STATIONS=[
+ {verb:"混ぜる", name:"混合機", src:"3d/mixing.html?embed=1&time=3&rpm=20",
+  face:"normal",
+  line:"まずは混ぜる。薬の成分が粉全体に均一に散らないと、錠剤ごとに効き目がバラバラになっちゃう",
+  watch:"橙の粉が、全体に溶けていくところ"},
+ {verb:"粒を育てる", name:"流動層造粒", src:"3d/fluidbed.html?embed=1&air=55&spray=50&atom=0.28&temp=60",
+  face:"excited",
+  line:"粉のままじゃ扱いにくいから、粒に育てるよ。霧を吹いて、風で舞わせながら少しずつ大きくする",
+  watch:"吹き上がる粉と、ノズルから出る細かい霧"},
+ {verb:"大きさをそろえる", name:"整粒（コーミル）", src:"3d/milling.html?embed=1&scenario=standard&ap=1.20&rpm=1800",
+  face:"thinking",
+  line:"大きさがバラバラだと、このあと困る。ミルに通して、粒の大きさをそろえ直すよ",
+  watch:"大きい粒が砕かれて、網目を通り抜けるところ"},
+ {verb:"仕上げに混ぜる", name:"後末・滑沢剤混合", src:"3d/mixing.html?embed=1&time=20&lub=2&rpm=20", preset:"lubok",
+  face:"warning",
+  line:"仕上げに、飲んだあと崩れる材料と、型にくっつかない材料を足す。ここは混ぜすぎ注意だよ",
+  watch:"粉にツヤが出てくるところ（滑沢剤の膜）"},
+ {verb:"形にする", name:"打錠", src:"3d/prototype.html?embed=1&tour=1&press=14",
+  face:"excited",
+  line:"いよいよ形にする。粉を型に詰めてギュッと押すと、錠剤が生まれるよ",
+  watch:"粉が詰まって、押されて、錠剤がポンッと出るところ"},
+ {verb:"膜で包む", name:"フィルムコーティング", src:"3d/coating.html?embed=1&spray=20&pan=10&atom=0.25&temp=60",
+  face:"idea",
+  line:"最後は薄い膜で包む。錠剤を守るためと、飲みやすくするためだよ",
+  watch:"白い錠剤が転がりながら、少しずつ色づくところ"}
 ];
+function proTotal(){ return PRO_STATIONS.length+2; }
+function proData(i){
+ if(i===0)return {face:"excited", line:"ボクはニャビット、この工場の案内役！ まずはゴールの姿から見てほしい", watch:""};
+ if(i===proTotal()-1)return {face:"success", line:"解析完了！ ライン一周、おつかれさま。あとは触りながら覚えるのが一番早いよ", watch:""};
+ return PRO_STATIONS[i-1];
+}
 function prologueSeen(){ try{ return localStorage.getItem("tabletGamePrologueSeen.v1")==="1"; }catch(e){ return true; } }
 function prologueMarkSeen(){ try{ localStorage.setItem("tabletGamePrologueSeen.v1","1"); }catch(e){} }
 function prologueFirstRunGate(){
@@ -3401,35 +3444,76 @@ function prologueFirstRunGate(){
  return true;
 }
 function proFaceSrc(face){ var img=document.querySelector('img[data-nyabit-face="'+face+'"]'); return img?img.getAttribute("src"):""; }
+var proFrames={};
+function proEnsureFrame(k){
+ if(k<0||k>=PRO_STATIONS.length||proFrames[k])return;
+ var mount=$("proStage"+(k+1)); if(!mount)return;
+ var st=PRO_STATIONS[k];
+ var f=document.createElement("iframe");
+ f.setAttribute("scrolling","no");
+ f.className="pro-frame"; f.title=st.name+"の3D";
+ f.src=st.src;
+ f.addEventListener("load",function(){
+  var note=mount.querySelector(".pro-stage-load"); if(note)note.style.display="none";
+  if(st.preset){ try{ var d=f.contentDocument; var b=d&&d.querySelector('[data-preset="'+st.preset+'"]'); if(b)b.click(); }catch(e){} }
+ });
+ mount.appendChild(f); proFrames[k]=f;
+ setTimeout(function(){
+  var note=mount.querySelector(".pro-stage-load");
+  if(note&&note.style.display!=="none")note.textContent="3Dの読み込みに時間がかかっています。待たなくても「つぎへ」で進めます。";
+ },12000);
+}
 function proRender(){
+ var total=proTotal();
  var scenes=document.querySelectorAll(".pro-scene");
  for(var i=0;i<scenes.length;i++)scenes[i].hidden=(i!==proScene);
- var img=$("proNyabitImg"); if(img){ var src=proFaceSrc(PRO_SCENES[proScene].face); if(src)img.src=src; }
- var line=$("proNyabitLine"); if(line)line.textContent=PRO_SCENES[proScene].line;
- var next=$("proNextBtn"); if(next)next.textContent=(proScene===PRO_SCENES.length-1)?(proTutPending?"練習をはじめる →":"製造をはじめる →"):"つぎへ →";
+ var d=proData(proScene);
+ var img=$("proNyabitImg"); if(img){ var src=proFaceSrc(d.face); if(src)img.src=src; }
+ var line=$("proNyabitLine"); if(line)line.textContent=d.line;
+ var watch=$("proNyabitWatch"); if(watch){ watch.textContent=d.watch?("見どころ： "+d.watch):""; watch.style.display=d.watch?"":"none"; }
+ var next=$("proNextBtn"); if(next)next.textContent=(proScene===total-1)?(proTutPending?"練習をはじめる →":"製造をはじめる →"):"つぎへ →";
  var back=$("proBackBtn"); if(back)back.style.visibility=(proScene===0)?"hidden":"visible";
- var dots=document.querySelectorAll(".pro-dot");
- for(var j=0;j<dots.length;j++)dots[j].classList.toggle("on",j===proScene);
- if(proScene===2){ var sub=$("proScene3Sub"); if(sub)sub.textContent=proTutPending?"このあと、チュートリアルで操作を一緒に練習するよ。":"品目を選ぶと、製造が始まるよ。"; }
+ var chips=document.querySelectorAll(".pro-route-chip");
+ for(var j=0;j<chips.length;j++){
+  chips[j].classList.toggle("on",proScene>=1&&proScene<=PRO_STATIONS.length&&j===proScene-1);
+  chips[j].classList.toggle("done",proScene===total-1||(proScene>=1&&j<proScene-1));
+ }
+ if(proScene>=1&&proScene<=PRO_STATIONS.length){ proEnsureFrame(proScene-1); proEnsureFrame(proScene); }
+ if(proScene===total-1){ var sub=$("proScene3Sub"); if(sub)sub.textContent=proTutPending?"このあと、チュートリアルで操作を一緒に練習するよ。":"品目を選ぶと、製造が始まるよ。";
+  var body=$("proScene3Body"); if(body)body.textContent=proTutPending?"このあと、チュートリアルで品目を選んで、最初の工程「予備混合」から一緒に練習しよう。":"最初の工程は「予備混合」。薬の粉を全体に散らすところから、製造が始まります。"; }
 }
 function openPrologue(){
  var ov=$("prologueOverlay"); if(!ov)return;
- proScene=0; proOpen=true; proRender();
+ proScene=0; proOpen=true; proClosing=false;
+ ov.classList.remove("pro-closing");
+ proRender();
+ proEnsureFrame(0); proEnsureFrame(1);
  ov.classList.add("open"); document.body.style.overflow="hidden";
 }
-function closePrologue(){
- var ov=$("prologueOverlay"); if(!ov)return;
- ov.classList.remove("open"); document.body.style.overflow=""; proOpen=false;
- prologueMarkSeen();
- if(proTutPending){ proTutPending=false; setTimeout(function(){ openTutorial(); },120); }
+function closePrologue(fade){
+ var ov=$("prologueOverlay"); if(!ov||proClosing)return;
+ proClosing=true;
+ var finish=function(){
+  ov.classList.remove("open"); ov.classList.remove("pro-closing");
+  document.body.style.overflow=""; proOpen=false; proClosing=false;
+  prologueMarkSeen();
+  if(proTutPending){ proTutPending=false; setTimeout(function(){ openTutorial(); },120); }
+ };
+ if(fade){ ov.classList.add("pro-closing"); setTimeout(finish,300); }
+ else finish();
 }
-function proNext(){ if(proScene<PRO_SCENES.length-1){ proScene++; proRender(); } else closePrologue(); }
+function proNext(){ if(proScene<proTotal()-1){ proScene++; proRender(); } else closePrologue(true); }
 (function initPrologue(){
+ var route=$("proRoute");
+ if(route){ PRO_STATIONS.forEach(function(st,i){
+  if(i>0){ var a=document.createElement("span"); a.className="pro-route-arrow"; a.textContent="→"; route.appendChild(a); }
+  var c=document.createElement("span"); c.className="pro-route-chip"; c.textContent=st.verb; route.appendChild(c);
+ }); }
  var n=$("proNextBtn"); if(n)n.addEventListener("click",proNext);
  var b=$("proBackBtn"); if(b)b.addEventListener("click",function(){ if(proScene>0){ proScene--; proRender(); } });
- var s=$("proSkipBtn"); if(s)s.addEventListener("click",closePrologue);
- var ov=$("prologueOverlay"); if(ov)ov.addEventListener("click",function(e){ if(e.target===ov)closePrologue(); });
- document.addEventListener("keydown",function(e){ if(e.key==="Escape"&&proOpen)closePrologue(); });
+ var s=$("proSkipBtn"); if(s)s.addEventListener("click",function(){ closePrologue(false); });
+ /* 暗幕クリックでは閉じない（誤クリックでツアーを失わないため。終了はスキップ/Escの明示操作のみ） */
+ document.addEventListener("keydown",function(e){ if(e.key==="Escape"&&proOpen)closePrologue(false); });
  var m=$("menuPrologueBtn"); if(m)m.addEventListener("click",function(){ try{ closeMenu(); }catch(err){} proTutPending=false; openPrologue(); });
 })();
 
