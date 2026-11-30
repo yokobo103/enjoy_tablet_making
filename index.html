@@ -862,6 +862,7 @@ body.tut-active .nyabit-bubble{max-width:min(430px,calc(100vw - 28px))}
 <div class="menu-list">
 <button type="button" class="menu-item" id="menuZukanBtn"><span class="mi-ico" aria-hidden="true">📖</span><span class="mi-main"><span class="mi-title">トラブル図鑑</span><span class="mi-sub">遭遇したトラブルだけが記録されます</span></span><span class="mi-new" id="zkNewMark">NEW</span><span class="mi-count" id="zkCount">解放 0 / 19</span></button>
 <button type="button" class="menu-item" id="menuAchBtn"><span class="mi-ico" aria-hidden="true">🏅</span><span class="mi-main"><span class="mi-title">実績</span><span class="mi-sub">合格でプロフィール、図鑑でトラブルメーカーの称号が増えます</span></span><span class="mi-new" id="achNewMark">NEW</span><span class="mi-count" id="achCount">獲得 0 / 9</span></button>
+<button type="button" class="menu-item" id="menuTutBtn"><span class="mi-ico" aria-hidden="true">🧭</span><span class="mi-main"><span class="mi-title">チュートリアル</span><span class="mi-sub">品目選びから予備混合まで、操作の練習をもう一度。途中でスキップもできます</span></span></button>
 <button type="button" class="menu-item" id="menuPrologueBtn"><span class="mi-ico" aria-hidden="true">🎬</span><span class="mi-main"><span class="mi-title">プロローグ</span><span class="mi-sub">「人が飲む薬」から、ラインを工場見学でもう一度見る</span></span></button>
 <button type="button" class="menu-item danger" id="menuResetBtn"><span class="mi-ico" aria-hidden="true">🗑️</span><span class="mi-main"><span class="mi-title">記録をリセット</span><span class="mi-sub">図鑑・実績・品目クリア記録・チュートリアルとプロローグの既読を消します（確認画面が出ます）</span></span></button>
 <label class="menu-item nyabit-toggle-item" for="nyabitToggleChk"><span class="mi-ico" aria-hidden="true">🐾</span><span class="mi-main"><span class="mi-title">ニャビット表示</span><span class="mi-sub">案内役の表示ON／OFF。左下のニャビットをクリックしても切り替えられます。OFFでも予兆・問題行・原因チェーンはそのまま表示されます（設定は次回も維持されます）</span></span><input type="checkbox" class="nyabit-toggle" id="nyabitToggleChk" checked aria-label="ニャビット表示のON／OFF"></label>
@@ -1565,7 +1566,7 @@ var PARAM_MEANING={
  cPan:"パンの速さ＝錠剤の転がり方。遅いと滑り落ちるだけ、適正域では滝のように流れ、速すぎると放り投げられる",
  cTemp:"熱風の温度＝皮膜を乾かす力。高すぎると霧が錠剤に届く前に乾いて粉になる",
  cAtom:"霧の細かさ。高いほど均一に乗り、低いほど粗い液滴でブツブツになりやすい"};
-function sliderRow(id,label,min,max,step,val,unit){ var mean=PARAM_MEANING[id]?'<p class="param-meaning">'+PARAM_MEANING[id]+'</p>':""; return '<div class="ctl"><div class="ctl-top"><span class="ctl-name">'+label+'</span><span class="ctl-val mono"><span id="fv_'+id+'">'+val+'</span><span class="unit"> '+unit+'</span></span></div><input type="range" id="fi_'+id+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+val+'" oninput="document.getElementById(\'fv_'+id+'\').textContent=this.value">'+mean+'</div>'; }
+function sliderRow(id,label,min,max,step,val,unit){ var mean=PARAM_MEANING[id]?'<p class="param-meaning">'+PARAM_MEANING[id]+'</p>':""; return '<div class="ctl ctl-'+id+'"><div class="ctl-top"><span class="ctl-name">'+label+'</span><span class="ctl-val mono"><span id="fv_'+id+'">'+val+'</span><span class="unit"> '+unit+'</span></span></div><input type="range" id="fi_'+id+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+val+'" oninput="document.getElementById(\'fv_'+id+'\').textContent=this.value">'+mean+'</div>'; }
 function renderFullStages(){
  var h='<div class="stage-card" id="fs_onepot"><h3>🏭 流動層ワンポット — 予備混合 → 造粒 → 乾燥（同じ釜で3フェーズ）</h3><p class="onepot-line">予備混合・造粒・乾燥を1台で続ける装置。濡らす力と乾かす力が、同じ釜で綱引きする。</p>'
   +'<div class="viz-box" id="vizGranBox"><div class="viz-head"><span id="onepotVizTitle">👀 流動層の断面 — 予備混合フェーズ</span><div class="state-chips" id="granChips"><span class="state-chip">様子見中</span></div></div><canvas id="cvGran" class="viz-canvas" width="640" height="220" aria-label="流動層ワンポットのリアルタイムプレビュー"></canvas><div class="event-overlay" id="granEvent" role="alert"></div><p class="viz-note" id="granNote">乾いた粉が舞っています。</p><div class="viz-details mono" id="granDetails"></div></div>'
@@ -1573,8 +1574,8 @@ function renderFullStages(){
   +'<div id="fs_premix"><h4 style="margin:10px 0 2px">① 予備混合（乾いた粉同士を、風で均一に）</h4><div class="detail-tip">'+FULL_STAGES[0].tip+'</div>'
   +sliderRow("preAir","給気風量（粉を舞わせる力）",30,130,1,122,"単位")+sliderRow("preMin","予備混合時間",1,20,0.5,3,"分")
   +'<button type="button" class="btn run-btn" data-stage="premix">▶ 予備混合を実行</button><div class="check-result" id="fc_premix"></div></div>'
-  +'<div id="fs_gran" class="locked"><h4 style="margin:14px 0 2px">② 造粒（同じ釜のまま、スプレー開始）</h4><div class="balance-box" id="granBalanceBox"><div class="bal-title">⚖ バランス：水分収支（スプレー投入 vs 乾燥能力＝風量×給気温度）＋液滴の粗さ</div><div class="bal-track"><div class="bal-marker" id="granBalMarker" style="left:50%"></div></div><div class="bal-labels"><span>乾きすぎ（噴霧乾燥）</span><span>釣り合い</span><span>濡れすぎ（破綻）</span></div><div style="font-size:.8rem" id="granBalText">スプレーと乾燥能力が釣り合っています。</div></div><div class="detail-tip">'+FULL_STAGES[1].tip+'</div>'
-   +'<div class="carry-strip" id="carry_gran"></div>'+sliderRow("spray","スプレー流量（生産性）",10,80,1,72,"g/min")+sliderRow("atom","アトマイズ圧（霧の細かさ）",0.10,0.40,0.01,0.12,"MPa")+sliderRow("inlet","給気温度",50,90,1,52,"℃")+sliderRow("air","給気風量（粉を舞わせる力）",30,130,1,38,"単位")
+  +'<div id="fs_gran" class="locked"><h4 style="margin:14px 0 2px">② 造粒（スプレーの液で、粉を粒に育てる）</h4><div class="balance-box" id="granBalanceBox"><div class="bal-title">⚖ バランス：水分収支（スプレー投入 vs 乾燥能力＝風量×給気温度）＋液滴の粗さ</div><div class="bal-track"><div class="bal-marker" id="granBalMarker" style="left:50%"></div></div><div class="bal-labels"><span>乾きすぎ（噴霧乾燥）</span><span>釣り合い</span><span>濡れすぎ（破綻）</span></div><div style="font-size:.8rem" id="granBalText">スプレーと乾燥能力が釣り合っています。</div></div><div class="detail-tip">'+FULL_STAGES[1].tip+'</div>'
+   +'<div class="carry-strip" id="carry_gran"></div>'+sliderRow("spray","スプレー流量（生産性）",0,80,1,0,"g/min")+sliderRow("atom","アトマイズ圧（霧の細かさ）",0.10,0.40,0.01,0.12,"MPa")+sliderRow("inlet","給気温度",50,90,1,52,"℃")+sliderRow("air","給気風量（粉を舞わせる力）",30,130,1,38,"単位")
   +'<button type="button" class="btn run-btn" data-stage="gran">▶ 造粒を実行</button><button type="button" class="btn btn-ipc" data-check="gran" style="margin-top:8px;width:100%">🔍 中間チェック（5分）— 液滴と濡れ具合を見る</button><div class="check-result" id="fc_gran"></div></div>'
   +'<div id="fs_dry" class="locked"><h4 style="margin:14px 0 2px">③ 乾燥（同じ釜のまま — 終点は君が止める）</h4><div class="detail-tip">'+FULL_STAGES[2].tip+'</div>'
   +sliderRow("dryT","給気温度（造粒から引き継ぎ・調整可）",40,80,1,52,"℃")
@@ -1614,7 +1615,7 @@ function renderFullStages(){
    +'<div class="carry-strip" id="carry_coat"></div>'+sliderRow("cSpray","スプレー速度（欲張り度）",5,40,1,36,"g/min")+sliderRow("cPan","パン回転数（転がり方）",3,18,0.5,4,"rpm")+sliderRow("cTemp","給気・排気温度",40,80,1,76,"℃")+sliderRow("cAtom","アトマイズ圧（霧の細かさ）",0.10,0.40,0.01,0.15,"MPa")
   +'<button type="button" class="btn run-btn" data-stage="coat">▶ コーティングを実行</button><button type="button" class="btn btn-ipc" data-check="coat" style="margin-top:8px;width:100%">🔍 中間チェック（5分）— 皮膜の乗りを見る</button><div class="check-result" id="fc_coat"></div></div>';
  $("fullStages").innerHTML=h; full.step=0; updateStageFocus._sig=null; updatePassport(); layoutFullStages(); decorateZooms(); wrapVizCanvases(); try{foldLongTexts();}catch(e){} try{unifyStageFolds();}catch(e){}
- $("fullStages").querySelectorAll("[data-stage]").forEach(function(b){ b.addEventListener("click",function(){ runFullStage(b.getAttribute("data-stage")); }); });
+ $("fullStages").querySelectorAll("[data-stage]").forEach(function(b){ b.addEventListener("click",function(){ var st=b.getAttribute("data-stage"); if(b.closest(".locked")){ showFc(st,"この工程はまだ開いていません。ひとつ前の工程を終えると進めます。"); return; } runFullStage(st); }); });
  $("fullStages").querySelectorAll("[data-check]").forEach(function(b){ b.addEventListener("click",function(){ fullCheck(b.getAttribute("data-check")); }); });
  var tcb=$("tabCleanBtn"); if(tcb)tcb.addEventListener("click",function(){ if(full.done.tab)return; if(full.flags.cleaned){ showFc("tab","<strong>臼杵は清掃済みです。</strong>バインディングの蓄積はリセットされています。このまま打錠してください。"); return; } full.flags.cleaned=true; full.used+=60; updateClock(); showFc("tab","<strong>🧽 臼杵を取り外して清掃しました（+60分）。</strong>杵・臼の付着と摩耗粉がリセットされ、バインディングの進行が大きく下がりました（現在リスク "+bindingRisk()+"/100）。ただし取り外し・洗浄・組み直しで1時間は大きい出費です——滑沢剤そのものの不足は⑥の条件が根なので、次に作るときは清掃に頼らず、⑥の滑沢剤管理で予防する方が安くつきます。"); try{updateTabChips();}catch(e){} });
  var dsb=$("dryStartBtn"), dsp=$("dryStopBtn");
@@ -1641,6 +1642,7 @@ function runFullStage(stage){
    unlockNext(["gran"]);
  }
  else if(stage==="gran"&&full.done.premix&&!full.done.gran){
+   if(gv("spray")<=0){ showFc("gran","<strong>スプレー流量が0です。</strong>結合液を吹きかけないと、粉は粒になりません。流量を目安（35〜45 g/min）まで上げてから実行してください。"); return; }
    takeRedoSnapshot("gran");
    var spray=gv("spray"),atom=gv("atom"),inlet=gv("inlet"),air=gv("air");
    var gb=granBalance(spray,atom,inlet,air);
@@ -1837,12 +1839,13 @@ function updateGranChips(){
    return;
  }
  var s=granState();
- setBal("granBalMarker","granBalanceBox","granBalText",0.5+s.wetBalance/60, s.breakRisk||s.sprayDry, "スプレー投入 "+Math.round(s.spray)+" g/min ／ 乾燥能力 "+s.dryingCap.toFixed(0)+"（風量 "+Math.round(s.air)+" × 温度 "+Math.round(s.inlet)+"℃）／ 水分収支 "+(s.wetBalance>=0?"+":"")+s.wetBalance.toFixed(0)+" ／ 液滴指標 "+s.droplet.toFixed(2)+" ― "+(s.breakRisk?"濡れ側に倒れて破綻域。スプレー上げたなら、アトマイズと温度はどうなってる？":s.sprayDry?"乾き側に倒れています（噴霧乾燥）。":"釣り合っています。1つ動かしたら、収支が戻るまで相方も動かすのがこの工程です。"));
+ setBal("granBalMarker","granBalanceBox","granBalText",0.5+s.wetBalance/60, s.breakRisk||s.sprayDry, "スプレー投入 "+Math.round(s.spray)+" g/min ／ 乾燥能力 "+s.dryingCap.toFixed(0)+"（風量 "+Math.round(s.air)+" × 温度 "+Math.round(s.inlet)+"℃）／ 水分収支 "+(s.wetBalance>=0?"+":"")+s.wetBalance.toFixed(0)+" ／ 液滴指標 "+s.droplet.toFixed(2)+" ― "+(s.spray<=0?"まだ吹いていません。流量を上げると、舞っている粉に結合液がかかって粒が育ち始めます。":s.breakRisk?"濡れ側に倒れて破綻域。スプレー上げたなら、アトマイズと温度はどうなってる？":s.sprayDry?"乾き側に倒れています（噴霧乾燥）。":"釣り合っています。1つ動かしたら、収支が戻るまで相方も動かすのがこの工程です。"));
  setPartner("atom",s.droplet>1.3||s.breakRisk,"← 相方：霧の細かさ");
  setPartner("inlet",s.wetBalance>8,"← 相方：乾かす力（温度）");
  setPartner("air",s.wetBalance>8||s.airLow,"← 相方：乾かす力＋舞い（風量）");
- setPartner("spray",s.sprayDry,"← 相方：濡れを戻す");
- if(s.airDead){ chips.innerHTML=chipHtml([["粉が寝てる","bad"],["流動不良","bad"]]); box.className="viz-box danger"; note.textContent="⚠ 危険域：風が弱すぎて粉が舞わず、底に寝ています。スプレーが一箇所に溜まってダマになります。まず風量を上げて。"; note.className="viz-note bad"; }
+ setPartner("spray",s.spray<=0||s.sprayDry,s.spray<=0?"← まずここ：スプレーを上げる":"← 相方：濡れを戻す");
+ if(s.spray<=0){ chips.innerHTML=chipHtml([["スプレーはまだ","warn"],["結合液なし","warn"]]); box.className="viz-box warn"; note.textContent="スプレー流量が0です。造粒は、舞っている粉に結合液を吹きかけて粒を育てる工程——流量を目安（35〜45）まで上げると、霧が出て粒が育ち始めます。"; note.className="viz-note"; }
+ else if(s.airDead){ chips.innerHTML=chipHtml([["粉が寝てる","bad"],["流動不良","bad"]]); box.className="viz-box danger"; note.textContent="⚠ 危険域：風が弱すぎて粉が舞わず、底に寝ています。スプレーが一箇所に溜まってダマになります。まず風量を上げて。"; note.className="viz-note bad"; }
  else if(s.breakRisk){ chips.innerHTML=chipHtml([["ダマができてる","bad"],["ベタベタ","bad"]]); box.className="viz-box danger"; note.textContent="⚠ 危険域：霧が粗くて濡らしすぎ。ダマになって造粒が破綻します。アトマイズを上げる（霧を細かく）か、流量を落として。"; note.className="viz-note bad"; }
  else if(s.airHigh){ chips.innerHTML=chipHtml([["微粉がフィルターへ","bad"],["吹き上がりすぎ","warn"]]); box.className="viz-box danger"; note.textContent="⚠ 危険域：風が強すぎます。微粉が上部のフィルターへ飛ばされて収率が落ち、粒も育ちません。風量を落として。"; note.className="viz-note bad"; }
  else if(s.sprayDry){ chips.innerHTML=chipHtml([["乾きすぎ","bad"],["微粉が舞ってる","warn"]]); box.className="viz-box danger"; note.textContent="⚠ 給気が熱すぎます。霧が粒子に届く前に乾く「噴霧乾燥」で、微粉だらけになります。この細かさは打錠でスティッキングとして出ます（滑沢剤で一部しか抑えられません）。"; note.className="viz-note bad"; }
@@ -1926,7 +1929,7 @@ function drawGran(ctx,W,H){
  ctx.fillStyle="rgba(200,205,200,0.9)"; ctx.fillText("スプレーノズル",cx+16,74);
  /* mist: droplet size / count / cone all follow atomisation (mistMetrics) */
  var spawnP=0.25+s.mist.density*0.55*(s.spray/45);
- if(Math.random()<spawnP){ var ang=(Math.random()*2-1)*s.mist.cone*Math.PI/180; viz.gd.push({x:cx,y:88,vx:Math.tan(ang)*2.4,vy:1.5+s.droplet*0.75,r:s.mist.r*(0.8+Math.random()*0.45)}); }
+ if(s.spray>0&&Math.random()<spawnP){ var ang=(Math.random()*2-1)*s.mist.cone*Math.PI/180; viz.gd.push({x:cx,y:88,vx:Math.tan(ang)*2.4,vy:1.5+s.droplet*0.75,r:s.mist.r*(0.8+Math.random()*0.45)}); }
  if(viz.gd.length>130)viz.gd.splice(0,viz.gd.length-130);
  for(var di=viz.gd.length-1;di>=0;di--){ var d=viz.gd[di]; d.y+=d.vy; d.x+=d.vx; ctx.fillStyle=s.mist.r>5?"rgba(70,130,200,0.9)":"rgba(120,180,225,0.55)"; ctx.beginPath(); ctx.arc(d.x,d.y,d.r,0,6.29); ctx.fill(); if(d.y>194)viz.gd.splice(di,1); }
  /* particles: fluidisation height follows airflow; wet colour patchy when mist is coarse */
@@ -3142,19 +3145,19 @@ var TUT2_STEPS=[
   face:"excited"},
  {label:"予備混合のスライダーを合わせる",
   target:function(){ return $("fs_premix"); },
-  say:"予備混合だよ。風量（70〜95）と時間を、目安に合わせてみて",
+  say:"予備混合の目的は、薬の成分を粉全体に均一に散らすこと。このムラは造粒しても消えないんだ。風量（70〜95）と時間（粉が粗いほど長く、6〜14分が目安）を合わせてみて",
   face:"normal"},
  {label:"実行ボタンを押す",
   target:function(){ return document.querySelector('[data-stage="premix"]'); },
-  say:"その調子！「予備混合を実行」を押してみて。結果がどう変わるか見てて",
+  say:"その調子！「予備混合を実行」を押してみて。このあと、造粒から後末混合まで一気に進むよ。造粒では、粉に結合液をスプレーで吹きかけて粒を育てる——スプレーが出る様子を見てて",
   face:"excited"},
  {label:"ミッションメモはヒント",
   target:function(){ return $("memoBtn"); },
-  say:"🎯ミッションメモは、いつでも何度でも開けるよ。数値の目安がそのままヒントになるんだ。押してみて",
+  say:"🎯ミッションメモは、いつでも何度でも開けるよ。数値の目安がそのままヒントになるんだ。押して開いて、中身を見てから閉じてみて",
   face:"idea"},
  {label:"メニューを開く",
   target:function(){ return $("menuBtn"); },
-  say:"図鑑や実績は☰メニューから見れるよ。メニューを押してみて",
+  say:"図鑑や実績は☰メニューから見れるよ。メニューを押して開いて、中を見てから閉じてみて",
   face:"excited"},
  {label:"チュートリアルは何度でも見直せる",
   target:function(){ return $("tutBtn"); },
@@ -3185,7 +3188,7 @@ function tutPlace(){
 function tutLoop(){ if(!tutActive)return; tutPlace(); tutRaf=requestAnimationFrame(tutLoop); }
 function tutApplyStep(){
  var s=TUT2_STEPS[tutStepIdx]; if(!s)return;
- var lab=$("tutBarLabel"); if(lab)lab.textContent="チュートリアル "+(tutStepIdx+1)+" / "+TUT2_STEPS.length+" — "+s.label;
+ var lab=$("tutBarLabel"); if(lab)lab.textContent="チュートリアル — "+s.label;
  tutAllowWarn=false;
  var el=tutTarget();
  if(el&&el.id!=="menuBtn"&&el.id!=="memoBtn"&&el.id!=="tutBtn"&&el.id!=="nyabitIconBtn"){
@@ -3263,7 +3266,7 @@ function tutSnapshot(){
   memo:currentMemo.slice(), hints:currentHints, tags:currentTags.slice(),
   full:{pass:deepCopy(full.pass),flags:deepCopy(full.flags),done:deepCopy(full.done),times:deepCopy(full.times),step:full.step,used:full.used,lub:full.lub,coreHard:full.coreHard,coatPeel:full.coatPeel,coatPeeling:full.coatPeeling,coatDust:full.coatDust,coatMura:full.coatMura,granYield:full.granYield,stick:full.stick,breakdown:full.breakdown,onepotPhase:full.onepotPhase,mixPhase:full.mixPhase},
   trials:trials, score:state.score, qcDone:fullQcDone, sliders:sliders,
-  zk:deepCopy(zkUnlocked), ach:deepCopy(achState)
+  zk:deepCopy(zkUnlocked), ach:deepCopy(achState), nyabit:(typeof nyabitEnabled!=="undefined"?nyabitEnabled:true)
  };
 }
 function tutRenderMission(){
@@ -3313,6 +3316,7 @@ function tutRestore(){
  try{ zkSyncCount(); achSyncCount(); }catch(e){}
  updatePassport(); updateClock(); updateScoreboard();
  try{ refreshRedoUI(); }catch(e){}
+ try{ if(s.nyabit!==undefined&&typeof nyabitEnabled!=="undefined"&&nyabitEnabled!==s.nyabit&&typeof nyabitSetEnabled==="function")nyabitSetEnabled(s.nyabit); }catch(e){}
 }
 function openTutorial(){
  if(tutActive)return;
@@ -3337,6 +3341,7 @@ function tutFinish(completed){
  ["tutShadeT","tutShadeB","tutShadeL","tutShadeR","tutRing","tutBar"].forEach(function(id){ var el=$(id); if(el)el.hidden=true; });
  try{ localStorage.setItem(TUTORIAL_KEY,"1"); }catch(e){}
  try{ nyabitRetract(); }catch(e){}
+ try{ var mo3=$("missionOverlay"); if(mo3){ mo3.style.zIndex=""; mo3.classList.remove("open"); } var no3=$("menuOverlay"); if(no3){ no3.style.zIndex=""; no3.classList.remove("open"); } document.body.style.overflow=""; }catch(e){}
  tutRestore();
  /* v47: only a COMPLETED run gets the closing screen — quitting midway
     (やめる / Escape) closes silently, exactly as before. The last step's
@@ -3347,6 +3352,12 @@ function showTutEnd(){ var ov=$("tutEndOverlay"); if(ov){ ov.classList.add("open
 function closeTutEnd(){ var ov=$("tutEndOverlay"); if(ov){ ov.classList.remove("open"); document.body.style.overflow=""; } var lg=$("lineupGrid"); if(lg)lg.scrollIntoView({behavior:"smooth",block:"center"}); }
 (function initTutorial(){
  var q=$("tutQuitBtn"); if(q)q.addEventListener("click",function(){ tutFinish(); });
+ /* Steps 3/4: the memo/menu overlays stay open so their contents are
+    actually seen; the step advances when the overlay is closed. */
+ var mcb2=$("missionCloseBtn"); if(mcb2)mcb2.addEventListener("click",function(){ var mo=$("missionOverlay"); if(mo)mo.style.zIndex=""; if(tutActive&&tutStepIdx===3)tutAdvance(); });
+ var mov2=$("missionOverlay"); if(mov2)mov2.addEventListener("click",function(e){ if(e.target===mov2){ mov2.style.zIndex=""; if(tutActive&&tutStepIdx===3)tutAdvance(); } });
+ var ncb2=$("menuCloseBtn"); if(ncb2)ncb2.addEventListener("click",function(){ var no=$("menuOverlay"); if(no)no.style.zIndex=""; if(tutActive&&tutStepIdx===4)tutAdvance(); });
+ var nov2=$("menuOverlay"); if(nov2)nov2.addEventListener("click",function(e){ if(e.target===nov2){ nov2.style.zIndex=""; if(tutActive&&tutStepIdx===4)tutAdvance(); } });
  var eg=$("tutEndGoBtn"); if(eg)eg.addEventListener("click",closeTutEnd);
  var eo=$("tutEndOverlay"); if(eo)eo.addEventListener("click",function(e){ if(e.target===eo)closeTutEnd(); });
  document.addEventListener("keydown",function(e){ if(e.key==="Escape"&&tutActive)tutFinish(); });
@@ -3354,8 +3365,8 @@ function closeTutEnd(){ var ov=$("tutEndOverlay"); if(ov){ ov.classList.remove("
   if(!tutActive||!e.target.closest)return;
   if(tutStepIdx===0&&e.target.closest(".lineup-card"))tutAdvance();
   else if(tutStepIdx===2&&e.target.closest('[data-stage="premix"]'))setTimeout(function(){ if(tutActive&&tutStepIdx===2)tutAdvance(); },700);
-  else if(tutStepIdx===3&&e.target.closest("#memoBtn")){ try{ closeMissionDesc(); }catch(err){} tutAdvance(); }
-  else if(tutStepIdx===4&&e.target.closest("#menuBtn")){ try{ closeMenu(); }catch(err){} tutAdvance(); }
+  else if(tutStepIdx===3&&e.target.closest("#memoBtn")){ var mo=$("missionOverlay"); if(mo)mo.style.zIndex="325"; }
+  else if(tutStepIdx===4&&e.target.closest("#menuBtn")){ var no=$("menuOverlay"); if(no)no.style.zIndex="325"; }
   else if(tutStepIdx===5&&e.target.closest("#tutBtn"))tutAdvance();
   else if(tutStepIdx===6&&e.target.closest("#nyabitIconBtn"))tutFinish(true);
  });
@@ -3514,6 +3525,7 @@ function proNext(){ if(proScene<proTotal()-1){ proScene++; proRender(); } else c
  var s=$("proSkipBtn"); if(s)s.addEventListener("click",function(){ closePrologue(false); });
  /* 暗幕クリックでは閉じない（誤クリックでツアーを失わないため。終了はスキップ/Escの明示操作のみ） */
  document.addEventListener("keydown",function(e){ if(e.key==="Escape"&&proOpen)closePrologue(false); });
+ var mt=$("menuTutBtn"); if(mt)mt.addEventListener("click",function(){ try{ closeMenu(); }catch(err){} openTutorial(); });
  var m=$("menuPrologueBtn"); if(m)m.addEventListener("click",function(){ try{ closeMenu(); }catch(err){} proTutPending=false; openPrologue(); });
 })();
 
@@ -4064,6 +4076,10 @@ wrapVizCanvases();
 /* Right-window text diet (kept from v4): long per-slider explanations stay
    hidden in console view — name / value / unit / partner tag / warnings. */
 .stage-card.console-card .ctl-col .param-meaning{display:none}
+/* Exception: the granulation spray's meaning stays visible in console
+   view — the spray is the one control whose effect (liquid visibly
+   spraying) a first-time player cannot guess from the label alone. */
+.stage-card.console-card .ctl-col .ctl-spray .param-meaning{display:block;font-size:.78rem;line-height:1.45;margin:2px 0 0}
 .stage-card.console-card .ctl-col .ctl{padding:5px 0 3px}
 .stage-card.console-card .ctl-col .balance-box{margin:0 0 10px;padding:7px 10px}
 .stage-card.console-card .ctl-col h4{margin:6px 0 2px!important}
@@ -4225,7 +4241,7 @@ body.cx-lock{overflow:hidden}
         v=num('inlet'); if(v!==null)p.temp=v;
       } else {
         v=num('air'); if(v!==null)p.air=Math.round((v-30)/(130-30)*100);
-        if(ph==='gran'){ v=num('spray'); if(v!==null)p.spray=Math.round((v-10)/(80-10)*100); }
+        if(ph==='gran'){ v=num('spray'); if(v!==null)p.spray=Math.round(v/80*100); }
         else p.spray=0;
         v=num('atom'); if(v!==null)p.atom=v;
         v=num(ph==='dry'?'dryT':'inlet'); if(v!==null)p.temp=v;
