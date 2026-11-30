@@ -733,7 +733,7 @@ body.tut-active .nyabit-bubble{max-width:min(430px,calc(100vw - 28px))}
 .pro-route-chip.on{border-color:var(--amber);background:var(--amber-soft);color:var(--ink);font-weight:900}
 .pro-route-chip.done{border-color:var(--teal);color:var(--teal-dark)}
 .pro-route-arrow{color:var(--ink-soft);font-size:.75rem}
-.pro-scenes{overflow-y:auto;min-height:0}
+.pro-scenes{overflow-y:auto;min-height:0;position:relative}
 .pro-scene{text-align:center}
 .pro-title{font-size:1.65rem;font-weight:900;margin:6px 0 12px}
 .pro-text{font-size:1.02rem;line-height:1.75;margin:4px 0}
@@ -756,7 +756,7 @@ body.tut-active .nyabit-bubble{max-width:min(430px,calc(100vw - 28px))}
 .pro-quiet:hover{color:var(--ink)}
 .pro-next{background:var(--amber);color:#1a1200;border:2px solid #fff;border-radius:12px;padding:12px 26px;font:inherit;font-weight:900;font-size:1.02rem;cursor:pointer;animation:proGlow 1.6s ease-in-out infinite}
 @keyframes proGlow{0%,100%{box-shadow:0 0 0 0 rgba(240,184,74,.55)}50%{box-shadow:0 0 0 9px rgba(240,184,74,0)}}
-@media(max-width:760px){.pro-panel{padding:14px 12px 12px;max-height:calc(100dvh - 150px)}.pro-title{font-size:1.35rem}.pro-stage3d{height:44dvh}.pro-nyabit{max-width:calc(100vw - 28px);bottom:calc(78px + env(safe-area-inset-bottom,0px))}}
+@media(max-width:760px){.pro-panel{padding:14px 12px 12px;max-height:calc(100dvh - 150px)}.pro-title{font-size:1.35rem}.pro-stage3d{height:44dvh}.pro-nyabit{max-width:calc(100vw - 28px);bottom:10px}}
 </style>
 </head>
 <body>
@@ -894,7 +894,7 @@ body.tut-active .nyabit-bubble{max-width:min(430px,calc(100vw - 28px))}
 <p class="pro-text">だから、合格した錠剤だけが人の手に届く。不合格の錠剤は、届かない。</p>
 </section>
 <section class="pro-scene" data-pro="1" hidden>
-<div class="pro-stage3d" id="proStage1"><div class="pro-stage-load">3Dを読み込んでいます…</div><div class="pro-station-tag"><span class="pro-station-verb">混ぜる</span><span class="pro-station-name">混合機</span></div></div>
+<div class="pro-stage3d" id="proStage1"><div class="pro-stage-load">3Dを読み込んでいます…</div><div class="pro-station-tag"><span class="pro-station-verb">予備混合</span><span class="pro-station-name">流動層ワンポット（造粒機）</span></div></div>
 </section>
 <section class="pro-scene" data-pro="2" hidden>
 <div class="pro-stage3d" id="proStage2"><div class="pro-stage-load">3Dを読み込んでいます…</div><div class="pro-station-tag"><span class="pro-station-verb">粒を育てる</span><span class="pro-station-name">流動層造粒</span></div></div>
@@ -3415,10 +3415,10 @@ var PROLOGUE_KEY="tabletGamePrologueSeen.v1";
 var proScene=0, proOpen=false, proClosing=false;
 var proTutPending;
 var PRO_STATIONS=[
- {verb:"混ぜる", name:"混合機", src:"3d/mixing.html?embed=1&time=3&rpm=20",
+ {verb:"予備混合", name:"流動層ワンポット（造粒機）", src:"3d/fluidbed.html?embed=1&air=55&spray=0&atom=0.28&temp=50",
   face:"normal",
-  line:"まずは混ぜる。薬の成分が粉全体に均一に散らないと、錠剤ごとに効き目がバラバラになっちゃう",
-  watch:"橙の粉が、全体に溶けていくところ"},
+  line:"まずは造粒機の中で予備混合。乾いた粉同士を風で均一に混ぜておくよ。ムラがあると、錠剤ごとに効き目がバラバラになっちゃう",
+  watch:"スプレーはまだなし。乾いた粉が風で舞い上がって混ざるところ"},
  {verb:"粒を育てる", name:"流動層造粒", src:"3d/fluidbed.html?embed=1&air=55&spray=50&atom=0.28&temp=60",
   face:"excited",
   line:"粉のままじゃ扱いにくいから、粒に育てるよ。霧を吹いて、風で舞わせながら少しずつ大きくする",
@@ -3937,6 +3937,33 @@ function nyabitReact(prob,cls){
     document (bubble phase), so the stage's own chip updates run first. */
  document.addEventListener("input",function(e){ var t=e.target; if(t&&t.closest&&t.closest("#fullStages")&&t.type==="range"){ try{updateStickyBar();}catch(err){} } });
  nyabitApplyVisibility();
+})();
+
+/* ===== Nyabit placement (owner pass 2026-12-01): Nyabit belongs next to
+   the main screen, not in the far corner of the window. In the tour, the
+   bubble moves inside the scenes area so it overlaps the stage's
+   bottom-left corner. In the game, the root is anchored to the
+   bottom-left corner of the visible stage viz box (the lineup grid on
+   the title screen), recomputed on resize/scroll and once a second —
+   the place is fixed per screen, only the anchor is measured. ===== */
+(function(){
+ var pn=$("proNyabit"); if(pn){ var sc=document.querySelector(".pro-scenes"); if(sc&&pn.parentElement!==sc)sc.appendChild(pn); }
+ var root=$("nyabitRoot"); if(!root)return;
+ var ticking=false;
+ function place(){
+  ticking=false;
+  var r=null;
+  var boxes=document.querySelectorAll(".viz-box");
+  for(var i=0;i<boxes.length;i++){ var b=boxes[i].getBoundingClientRect(); if(b.width>80&&b.height>80&&b.top>=-40&&b.bottom<=window.innerHeight+40){ r=b; break; } }
+  if(!r){ var lg=$("lineupGrid"); if(lg){ var b2=lg.getBoundingClientRect(); if(b2.width>80&&b2.height>80)r=b2; } }
+  if(r){ root.style.left=Math.max(6,Math.round(r.left+10))+"px"; root.style.bottom=Math.max(6,Math.round(window.innerHeight-r.bottom+10))+"px"; }
+  else { root.style.left="14px"; root.style.bottom="14px"; }
+ }
+ function queue(){ if(!ticking){ ticking=true; requestAnimationFrame(place); } }
+ window.addEventListener("resize",queue);
+ window.addEventListener("scroll",queue,{passive:true});
+ setInterval(place,1000);
+ place();
 })();
 
 generateLot();

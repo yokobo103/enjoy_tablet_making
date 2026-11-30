@@ -71,6 +71,24 @@
     'html.embed .hud-spec .row{font-size:.84rem}'
   ].join('\n');
 
+  /* ---------- read band (fluidbed / mixing / milling embeds) ----------
+     Owner pass 2026-12-01: the state badge and the particle legend sat ON
+     the machine and were hard to read. On these three pages the canvas
+     gives up a fixed band at the bottom of the stage, and both texts live
+     in that band over the plain stage background — always in the same
+     place, never over the drawing. Other pages are untouched. */
+  var READBAND_CSS = [
+    'html.embed.readband #view{bottom:146px}',
+    'html.embed.readband #gl{bottom:178px}',
+    'html.embed.readband .state-badge{top:auto;bottom:46px;left:10px}',
+    'html.embed.readband .badge{top:auto;bottom:52px;left:10px;max-width:44%}',
+    'html.embed.readband .legend{bottom:8px;left:10px}',
+    'html.embed.readband .legend:has(ul){left:auto;right:10px;max-width:48%}',
+    /* the shared camera hint pill would otherwise sit on the readout
+       strip at the iframe's bottom edge; park it in the band, right side */
+    'html.embed.readband #ctrlSpecHint{left:auto!important;right:10px!important;bottom:80px!important}'
+  ].join('\n');
+
   function initEmbedMode() {
     var embed = false;
     try { embed = new URLSearchParams(location.search).get('embed') === '1'; }
@@ -80,10 +98,15 @@
     if (!root) return;
     if (root.classList) root.classList.add('embed');
     else root.className += ' embed';
+    var page = '';
+    try { page = (location.pathname || '').split('/').pop() || ''; } catch (e) {}
+    var rb = (page === 'fluidbed.html' || page === 'mixing.html' || page === 'milling.html');
+    if (rb) { if (root.classList) root.classList.add('readband'); else root.className += ' readband'; }
     var st = document.createElement('style');
     st.id = 'embedSpecStyle';
-    st.textContent = EMBED_CSS;
+    st.textContent = EMBED_CSS + (rb ? READBAND_CSS : '');
     (document.head || root).appendChild(st);
+    if (rb) setTimeout(function () { try { window.dispatchEvent(new Event('resize')); } catch (e) {} }, 60);
   }
   initEmbedMode();
 
