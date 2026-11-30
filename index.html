@@ -717,6 +717,42 @@ body.tut-active .nyabit-bubble{max-width:min(430px,calc(100vw - 28px))}
 .view3d-row{margin-top:8px;display:flex;gap:8px;flex-wrap:wrap}
 .view3d-btn{background:var(--panel);border:2px solid var(--teal);color:var(--ink);border-radius:9px;padding:7px 13px;font:inherit;font-weight:900;font-size:.84rem;cursor:pointer}
 .view3d-btn:hover{filter:brightness(1.06)}
+<style>
+/* ===== v64: プロローグ — 「人が飲む薬」から入り、ライン全体を目的で見て、
+   最初の工程へ降りる入口。初回はチュートリアルの前に一度だけ自動で開き、
+   以後はメニューからいつでも見直せる。 ===== */
+.pro-overlay{align-items:center;z-index:340}
+.pro-panel{background:var(--panel);color:var(--ink);border-radius:18px;box-shadow:var(--shadow);max-width:940px;width:100%;padding:30px 34px 22px;max-height:calc(100vh - 28px);display:flex;flex-direction:column}
+.pro-scenes{overflow-y:auto;min-height:0}
+.pro-nyabit,.pro-foot{flex:none}
+.pro-scene{text-align:center}
+.pro-title{font-size:1.65rem;font-weight:900;margin:6px 0 12px}
+.pro-text{font-size:1.02rem;line-height:1.75;margin:4px 0}
+.pro-tablet-wrap{display:flex;justify-content:center;margin:2px 0 4px}
+.pro-flow{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin:16px 0 10px;text-align:center}
+.pro-step{background:var(--panel-2);border:1.5px solid var(--line);border-radius:12px;padding:12px 8px 10px}
+.pro-step-no{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--teal);color:#fff;font-weight:900;font-size:.8rem}
+.pro-step-verb{font-weight:900;font-size:1.02rem;margin-top:6px}
+.pro-step-name{font-size:.72rem;color:var(--ink-soft);font-weight:700;margin-top:2px}
+.pro-step p{font-size:.78rem;line-height:1.55;color:var(--ink-soft);margin:6px 0 0}
+.pro-mini-flow{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:14px 0}
+.pro-mini-flow span{border:1.5px solid var(--line);background:var(--panel-2);border-radius:999px;padding:5px 12px;font-size:.82rem;font-weight:700;color:var(--ink-soft)}
+.pro-mini-flow span.on{border-color:var(--amber);background:var(--amber-soft);color:var(--ink);font-weight:900}
+.pro-nyabit{display:flex;gap:12px;align-items:center;background:var(--panel-2);border:1.5px solid var(--line);border-radius:14px;padding:10px 14px;margin-top:18px;text-align:left}
+.pro-nyabit img{width:52px;height:52px;object-fit:contain;flex:none}
+.pro-nyabit p{margin:0;font-size:.95rem;line-height:1.6;font-weight:700}
+.pro-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px}
+.pro-progress{display:flex;align-items:center;gap:7px}
+.pro-dot{width:9px;height:9px;border-radius:50%;background:var(--line)}
+.pro-dot.on{background:var(--teal)}
+.pro-count{font-size:.78rem;color:var(--ink-soft);font-weight:700;margin-left:4px}
+.pro-nav{display:flex;gap:10px;align-items:center}
+.pro-quiet{background:none;border:none;color:var(--ink-soft);font:inherit;font-size:.88rem;font-weight:700;cursor:pointer;padding:8px 6px}
+.pro-quiet:hover{color:var(--ink)}
+.pro-next{background:var(--amber);color:#1a1200;border:2px solid #fff;border-radius:12px;padding:12px 26px;font:inherit;font-weight:900;font-size:1.02rem;cursor:pointer;animation:proGlow 1.6s ease-in-out infinite}
+@keyframes proGlow{0%,100%{box-shadow:0 0 0 0 rgba(240,184,74,.55)}50%{box-shadow:0 0 0 9px rgba(240,184,74,0)}}
+@media(max-width:760px){.pro-flow{grid-template-columns:repeat(2,1fr)}.pro-panel{padding:22px 18px 16px}.pro-title{font-size:1.35rem}}
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -821,7 +857,8 @@ body.tut-active .nyabit-bubble{max-width:min(430px,calc(100vw - 28px))}
 <div class="menu-list">
 <button type="button" class="menu-item" id="menuZukanBtn"><span class="mi-ico" aria-hidden="true">📖</span><span class="mi-main"><span class="mi-title">トラブル図鑑</span><span class="mi-sub">遭遇したトラブルだけが記録されます</span></span><span class="mi-new" id="zkNewMark">NEW</span><span class="mi-count" id="zkCount">解放 0 / 19</span></button>
 <button type="button" class="menu-item" id="menuAchBtn"><span class="mi-ico" aria-hidden="true">🏅</span><span class="mi-main"><span class="mi-title">実績</span><span class="mi-sub">合格でプロフィール、図鑑でトラブルメーカーの称号が増えます</span></span><span class="mi-new" id="achNewMark">NEW</span><span class="mi-count" id="achCount">獲得 0 / 9</span></button>
-<button type="button" class="menu-item danger" id="menuResetBtn"><span class="mi-ico" aria-hidden="true">🗑️</span><span class="mi-main"><span class="mi-title">記録をリセット</span><span class="mi-sub">図鑑・実績・品目クリア記録・チュートリアルの既読を消します（確認画面が出ます）</span></span></button>
+<button type="button" class="menu-item" id="menuPrologueBtn"><span class="mi-ico" aria-hidden="true">🎬</span><span class="mi-main"><span class="mi-title">プロローグ</span><span class="mi-sub">「人が飲む薬」から、ライン全体の役割をもう一度見る</span></span></button>
+<button type="button" class="menu-item danger" id="menuResetBtn"><span class="mi-ico" aria-hidden="true">🗑️</span><span class="mi-main"><span class="mi-title">記録をリセット</span><span class="mi-sub">図鑑・実績・品目クリア記録・チュートリアルとプロローグの既読を消します（確認画面が出ます）</span></span></button>
 <label class="menu-item nyabit-toggle-item" for="nyabitToggleChk"><span class="mi-ico" aria-hidden="true">🐾</span><span class="mi-main"><span class="mi-title">ニャビット表示</span><span class="mi-sub">案内役の表示ON／OFF。左下のニャビットをクリックしても切り替えられます。OFFでも予兆・問題行・原因チェーンはそのまま表示されます（設定は次回も維持されます）</span></span><input type="checkbox" class="nyabit-toggle" id="nyabitToggleChk" checked aria-label="ニャビット表示のON／OFF"></label>
 </div>
 </div>
@@ -840,6 +877,42 @@ body.tut-active .nyabit-bubble{max-width:min(430px,calc(100vw - 28px))}
 <button type="button" class="tut-end-go" id="tutEndGoBtn">本番をはじめる（品目を選ぶ）</button>
 </div>
 </div>
+<div class="zk-overlay pro-overlay" id="prologueOverlay" role="dialog" aria-modal="true" aria-label="プロローグ">
+<div class="pro-panel">
+<div class="pro-scenes">
+<section class="pro-scene" data-pro="0">
+<div class="pro-tablet-wrap"><svg width="220" height="160" viewBox="0 0 220 160" role="img" aria-label="完成した錠剤"><defs><radialGradient id="proTabGrad" cx="0.38" cy="0.32" r="0.95"><stop offset="0" stop-color="#ffffff"/><stop offset="0.7" stop-color="#f1f3f0"/><stop offset="1" stop-color="#dde2dc"/></radialGradient></defs><ellipse cx="110" cy="134" rx="74" ry="10" fill="rgba(0,0,0,.18)"/><circle cx="110" cy="78" r="56" fill="url(#proTabGrad)" stroke="#c3c9c3" stroke-width="1.5"/><ellipse cx="88" cy="52" rx="26" ry="13" fill="rgba(255,255,255,.55)"/><line x1="64" y1="78" x2="156" y2="78" stroke="#b4bab4" stroke-width="4" stroke-linecap="round"/></svg></div>
+<h2 class="pro-title">これは、人が飲む薬。</h2>
+<p class="pro-text">熱を下げ、痛みを止める——飲んだ人の体の中で働くもの。</p>
+<p class="pro-text">だから、合格した錠剤だけが人の手に届く。不合格の錠剤は、届かない。</p>
+</section>
+<section class="pro-scene" data-pro="1" hidden>
+<h2 class="pro-title">粉が、錠剤になるまで</h2>
+<div class="pro-flow">
+<div class="pro-step"><span class="pro-step-no">1</span><div class="pro-step-verb">混ぜる</div><div class="pro-step-name">予備混合</div><p>薬の成分を、粉全体に均一に散らす</p></div>
+<div class="pro-step"><span class="pro-step-no">2</span><div class="pro-step-verb">粒を育てる</div><div class="pro-step-name">造粒・乾燥・整粒</div><p>バラバラの粉を、大きさのそろった粒に</p></div>
+<div class="pro-step"><span class="pro-step-no">3</span><div class="pro-step-verb">仕上げに混ぜる</div><div class="pro-step-name">後末混合・滑沢剤混合</div><p>飲んだあと崩れる材料と、型にくっつかない材料を足す</p></div>
+<div class="pro-step"><span class="pro-step-no">4</span><div class="pro-step-verb">形にする</div><div class="pro-step-name">打錠</div><p>押し固めて、錠剤の姿に</p></div>
+<div class="pro-step"><span class="pro-step-no">5</span><div class="pro-step-verb">膜で包む</div><div class="pro-step-name">コーティング</div><p>薄い膜で守って、飲みやすく</p></div>
+<div class="pro-step"><span class="pro-step-no">6</span><div class="pro-step-verb">検査する</div><div class="pro-step-name">最終QC</div><p>重さ・硬さ・溶け方を調べて、確かめる</p></div>
+</div>
+<p class="pro-text">どの工程にも、飲む人のための役割がある。</p>
+</section>
+<section class="pro-scene" data-pro="2" hidden>
+<h2 class="pro-title">さあ、粉の前に立とう</h2>
+<div class="pro-mini-flow"><span class="on">混ぜる</span><span>粒を育てる</span><span>仕上げに混ぜる</span><span>形にする</span><span>膜で包む</span><span>検査する</span></div>
+<p class="pro-text">最初の工程は「予備混合」。薬の粉を全体に散らすところから、製造が始まります。</p>
+<p class="pro-text" id="proScene3Sub"></p>
+</section>
+</div>
+<div class="pro-nyabit"><img id="proNyabitImg" alt="ニャビット"><p id="proNyabitLine"></p></div>
+<div class="pro-foot">
+<button type="button" class="pro-quiet" id="proSkipBtn">スキップ</button>
+<div class="pro-progress"><span class="pro-dot on"></span><span class="pro-dot"></span><span class="pro-dot"></span></div>
+<div class="pro-nav"><button type="button" class="pro-quiet" id="proBackBtn" style="visibility:hidden">← もどる</button><button type="button" class="pro-next" id="proNextBtn">つぎへ →</button></div>
+</div>
+</div>
+</div>
 <div class="zk-overlay" id="resetOverlay" role="dialog" aria-modal="true" aria-label="記録のリセット確認">
 <div class="zk-panel reset-panel">
 <h2>🗑️ 記録をリセットしますか？</h2>
@@ -848,7 +921,7 @@ body.tut-active .nyabit-bubble{max-width:min(430px,calc(100vw - 28px))}
 <li>トラブル図鑑の解放記録</li>
 <li>実績（品目ごとの初回合格プロフィールを含む）</li>
 <li>品目のクリア記録</li>
-<li>チュートリアルの既読（次回、初回チュートリアルがまた始まります）</li>
+<li>チュートリアルとプロローグの既読（次回、また最初から始まります）</li>
 </ul>
 <p>ニャビット表示のON／OFF設定はリセットされず、そのまま残ります。</p>
 <div class="reset-actions"><button type="button" class="reset-cancel" id="resetCancelBtn">やめておく</button><button type="button" class="reset-do" id="resetDoBtn">リセットする</button></div>
@@ -3008,6 +3081,7 @@ function doResetRecords(){
  try{ localStorage.removeItem(ACH_KEY); }catch(e){}
  try{ localStorage.removeItem(SEEN_KEY); }catch(e){}
  try{ localStorage.removeItem(TUTORIAL_KEY); }catch(e){}
+ try{ localStorage.removeItem(PROLOGUE_KEY); }catch(e){}
  zkUnlocked={}; achState={missions:{},all:false,zukan:false,trouble1:false,trouble10:false,trouble19:false}; state.cleared=0;
  seenState={zk:{},ach:{}}; seenSave(); syncNewBadges();
  try{ zkSyncCount(); achSyncCount(); }catch(e){}
@@ -3015,7 +3089,7 @@ function doResetRecords(){
  try{ renderAch(); }catch(e){}
  try{ renderLineup(); updateScoreboard(); }catch(e){}
  closeResetConfirm(); closeMenu();
- var toast=$("zkToast"); if(toast){ toast.innerHTML="<span>🗑️ 記録をリセットしました（図鑑・実績・クリア記録・チュートリアルの既読）</span>"; toast.classList.add("show"); setTimeout(function(){ toast.classList.remove("show"); },3600); }
+ var toast=$("zkToast"); if(toast){ toast.innerHTML="<span>🗑️ 記録をリセットしました（図鑑・実績・クリア記録・チュートリアルとプロローグの既読）</span>"; toast.classList.add("show"); setTimeout(function(){ toast.classList.remove("show"); },3600); }
 }
 (function initReset(){
  var rb=$("menuResetBtn"); if(rb)rb.addEventListener("click",function(){ closeMenu(); openResetConfirm(); });
@@ -3283,7 +3357,80 @@ function closeTutEnd(){ var ov=$("tutEndOverlay"); if(ov){ ov.classList.remove("
   if(tutStepIdx===1&&(t.id==="fi_preAir"||t.id==="fi_preMin")){ try{ if(premixState().U>=75)tutAdvance(); }catch(err){} }
  });
  var seen=false; try{ seen=localStorage.getItem(TUTORIAL_KEY)==="1"; }catch(e){ seen=true; }
- if(!seen)setTimeout(function(){ openTutorial(); },60);
+ /* v64: on the very first visit the prologue (why) runs before the
+    tutorial (how). prologueFirstRunGate() — defined with the prologue
+    block below, hoisted in this scope — returns true when it has
+    taken over; it starts the tutorial itself once the prologue ends
+    or is skipped. Returning players are never auto-shown it. */
+ if(!seen){ if(!prologueFirstRunGate())setTimeout(function(){ openTutorial(); },60); }
+})();
+
+/* ===== v64: プロローグ — purpose before operation =====
+   Three short scenes shown once, before the tutorial, on the very
+   first visit: (1) the finished tablet and the stakes — this is
+   medicine a person swallows, and only passing tablets reach them;
+   (2) the whole line at a glance, each stage named by its PURPOSE
+   (the words a zero-knowledge player can hold on to), with the real
+   stage names kept small underneath; (3) the descent to the first
+   stage, 予備混合. Skippable at every point; finishing or skipping
+   marks PROLOGUE_KEY and hands over to the tutorial when this was
+   the first-run gate. Re-entry lives in the menu (プロローグ), which
+   opens it without the tutorial hand-off. Nyabit speaks one short
+   line per scene, reusing the existing expression faces. Nothing in
+   the game model, tutorial or records is touched. */
+var PROLOGUE_KEY="tabletGamePrologueSeen.v1";
+/* NOTE: initTutorial (above) calls prologueFirstRunGate() BEFORE this
+   block's var assignments execute, so the gate and its helpers must
+   not depend on them: prologueSeen/prologueMarkSeen use the literal
+   key, and proTutPending is declared without an initializer (the
+   gate's assignment would otherwise be overwritten by a later
+   "=false" when execution reaches this block). */
+var proScene=0, proOpen=false;
+var proTutPending;
+var PRO_SCENES=[
+ {face:"excited", line:"ボクはニャビット、この工場の案内役！ まずはゴールの姿から見てほしい"},
+ {face:"idea", line:"工程は9つあるけど、役割で見るとこの6つ。目的で覚えるのがコツだよ"},
+ {face:"success", line:"解析完了！ あとは触りながら覚えるのが一番早いよ"}
+];
+function prologueSeen(){ try{ return localStorage.getItem("tabletGamePrologueSeen.v1")==="1"; }catch(e){ return true; } }
+function prologueMarkSeen(){ try{ localStorage.setItem("tabletGamePrologueSeen.v1","1"); }catch(e){} }
+function prologueFirstRunGate(){
+ if(prologueSeen())return false;
+ proTutPending=true;
+ setTimeout(function(){ openPrologue(); },120);
+ return true;
+}
+function proFaceSrc(face){ var img=document.querySelector('img[data-nyabit-face="'+face+'"]'); return img?img.getAttribute("src"):""; }
+function proRender(){
+ var scenes=document.querySelectorAll(".pro-scene");
+ for(var i=0;i<scenes.length;i++)scenes[i].hidden=(i!==proScene);
+ var img=$("proNyabitImg"); if(img){ var src=proFaceSrc(PRO_SCENES[proScene].face); if(src)img.src=src; }
+ var line=$("proNyabitLine"); if(line)line.textContent=PRO_SCENES[proScene].line;
+ var next=$("proNextBtn"); if(next)next.textContent=(proScene===PRO_SCENES.length-1)?(proTutPending?"練習をはじめる →":"製造をはじめる →"):"つぎへ →";
+ var back=$("proBackBtn"); if(back)back.style.visibility=(proScene===0)?"hidden":"visible";
+ var dots=document.querySelectorAll(".pro-dot");
+ for(var j=0;j<dots.length;j++)dots[j].classList.toggle("on",j===proScene);
+ if(proScene===2){ var sub=$("proScene3Sub"); if(sub)sub.textContent=proTutPending?"このあと、チュートリアルで操作を一緒に練習するよ。":"品目を選ぶと、製造が始まるよ。"; }
+}
+function openPrologue(){
+ var ov=$("prologueOverlay"); if(!ov)return;
+ proScene=0; proOpen=true; proRender();
+ ov.classList.add("open"); document.body.style.overflow="hidden";
+}
+function closePrologue(){
+ var ov=$("prologueOverlay"); if(!ov)return;
+ ov.classList.remove("open"); document.body.style.overflow=""; proOpen=false;
+ prologueMarkSeen();
+ if(proTutPending){ proTutPending=false; setTimeout(function(){ openTutorial(); },120); }
+}
+function proNext(){ if(proScene<PRO_SCENES.length-1){ proScene++; proRender(); } else closePrologue(); }
+(function initPrologue(){
+ var n=$("proNextBtn"); if(n)n.addEventListener("click",proNext);
+ var b=$("proBackBtn"); if(b)b.addEventListener("click",function(){ if(proScene>0){ proScene--; proRender(); } });
+ var s=$("proSkipBtn"); if(s)s.addEventListener("click",closePrologue);
+ var ov=$("prologueOverlay"); if(ov)ov.addEventListener("click",function(e){ if(e.target===ov)closePrologue(); });
+ document.addEventListener("keydown",function(e){ if(e.key==="Escape"&&proOpen)closePrologue(); });
+ var m=$("menuPrologueBtn"); if(m)m.addEventListener("click",function(){ try{ closeMenu(); }catch(err){} proTutPending=false; openPrologue(); });
 })();
 
 /* ===== v45: Nyabit, the quiet guide =====
