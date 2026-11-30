@@ -38,6 +38,10 @@
     /* panel-type pages (fluidbed / mixing / coating): stage on top, readouts as a bottom strip */
     'html.embed .layout{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr) auto;gap:0!important;height:100dvh;min-height:0;align-items:stretch}',
     'html.embed .stage{min-height:0}',
+    /* panel-type scenes: the stage grid item otherwise stops at ~62% of the
+       iframe height, leaving a dead band under the canvas and squashing the
+       portrait fit. Fill the row so the canvas is truly portrait. */
+    'html.embed .layout>.stage{height:100%}',
     'html.embed .panel{border-left:none!important;border-top:1px solid var(--line);overflow:visible;padding:8px 14px 10px}',
     'html.embed .panel h2{display:none!important}',
     'html.embed .panel .ctl,html.embed .panel .presets,html.embed .panel .modes,html.embed .panel .note,html.embed .panel .legend{display:none!important}',
@@ -53,7 +57,18 @@
     'html.embed .panel section+section{margin-top:8px!important}',
     /* prototype / rotary: HUD readouts live on the stage, so the whole aside goes away */
     'html.embed aside{display:none!important}',
-    'html.embed #stage{flex:1;min-width:0}'
+    'html.embed #stage{flex:1;min-width:0}',
+    /* with the stage filling the frame, the bottom-left legend would sit
+       under the shared hint pill; lift it above the pill */
+    'html.embed .legend{bottom:46px}',
+    /* top-of-stage text runs a size smaller in embed (owner's pass 2026-11-30):
+       the state badge on panel-type scenes and the press HUD */
+    'html.embed .state-badge{padding:8px 11px}',
+    'html.embed .state-badge .cap{font-size:10px}',
+    'html.embed .state-badge .state{font-size:18px}',
+    'html.embed .state-badge .hint{font-size:11px;line-height:1.55}',
+    'html.embed .hud-phase .value{font-size:1.45rem}',
+    'html.embed .hud-spec .row{font-size:.84rem}'
   ].join('\n');
 
   function initEmbedMode() {
@@ -100,11 +115,23 @@
       /* v7: the console main is portrait now (aspect ~0.89 vs ~1.02 in v6),
          so the coefficients come down by the same ratio (~x0.87) to keep
          each subject at the size that composed well in the v6 frame. */
-      'fluidbed.html': 0.88,
-      'coating.html': 0.98,
-      'mixing.html': 0.74,
+      'fluidbed.html': 0.82,
+      'coating.html': 0.95,
+      'mixing.html': 0.72,
       'prototype.html': 0.98,
       'rotary.html': 0.88
+    };
+    /* Embed-only vertical framing (owner's pass 2026-11-30): the console
+     * main is portrait, so each machine should sit in the lower half of the
+     * frame, fitted to that portrait shape. Raising the home target's Y by
+     * this amount (embed mode only) moves the subject down on screen by the
+     * same amount. The press framing was approved as-is, so it gets 0. */
+    var EMBED_TARGET_DY = {
+      'fluidbed.html': 1.9,
+      'coating.html': 0.35,
+      'mixing.html': 1.15,
+      'prototype.html': 0,
+      'rotary.html': 0
     };
     function isEmbedMode() {
       try {
@@ -126,6 +153,20 @@
       if (f < 1) f = 1;
       if (f > 2.4) f = 2.4;
       return f;
+    }
+    /* Apply the embed target-Y shift before the home is captured below, so
+     * the distance correction, the resize handler and the double-click
+     * reset all work around the shifted target. */
+    if (isEmbedMode() && homeTarget) {
+      var dyPage = '';
+      try { dyPage = (location.pathname || '').split('/').pop() || ''; } catch (e) {}
+      var dyShift = EMBED_TARGET_DY[dyPage] || 0;
+      if (dyShift) {
+        homeTarget = homeTarget.clone();
+        homeTarget.y += dyShift;
+        if (controls.target) controls.target.copy(homeTarget);
+        if (typeof controls.update === 'function') controls.update();
+      }
     }
     var basePos = homePos.clone();
     var baseTarget = homeTarget;

@@ -3900,7 +3900,7 @@ body.cx-lock{overflow:hidden}
 #fullPanel.cx-on .cx-stagearea{order:5;flex:1;min-height:0;position:relative}
 .cx-stagearea #fullStages{display:contents}
 #fullPanel.cx-on .stage-card{display:none!important;width:auto;margin:0}
-#fullPanel.cx-on .stage-card.cx-view{display:grid!important;position:absolute;inset:0;grid-template-columns:500px minmax(0,calc((100vh - 400px)*0.88)) 370px;grid-template-rows:auto minmax(0,1fr);grid-template-areas:"head head head" "info main param";justify-content:center;gap:8px;padding:10px 12px;overflow:hidden}
+#fullPanel.cx-on .stage-card.cx-view{display:grid!important;position:absolute;inset:0;grid-template-columns:478px minmax(0,calc((100vh - 388px)*0.94)) 360px;grid-template-rows:auto minmax(0,1fr);grid-template-areas:"head head head" "info main param";justify-content:center;gap:8px;padding:10px 12px;overflow:hidden}
 #fullPanel.cx-on .stage-card>h3{grid-area:head;margin:0;font-size:1rem;align-self:center}
 #fullPanel.cx-on .stage-card .onepot-line{display:none}
 #fullPanel.cx-on .stage-card>.unified-fold{grid-area:head;justify-self:end;align-self:center;margin:0;z-index:5}
@@ -3909,7 +3909,8 @@ body.cx-lock{overflow:hidden}
 #fullPanel.cx-on .stage-card .viz-col{grid-area:main;min-height:0;min-width:0;position:static;overflow:visible;padding:0;background:none;max-height:none}
 #fullPanel.cx-on .stage-card .viz-stick{position:static;height:100%;display:flex;flex-direction:column;gap:6px;max-height:none}
 #fullPanel.cx-on .stage-card .viz-box{flex:1;min-height:0;display:flex;flex-direction:column;margin:0}
-#fullPanel.cx-on .stage-card .viz-head{flex:none}
+#fullPanel.cx-on .stage-card .viz-head{flex:none;font-size:.78rem}
+#fullPanel.cx-on .stage-card .viz-head .state-chip{font-size:.7rem;padding:2px 9px}
 #fullPanel.cx-on .stage-card .console3d{flex:1;min-height:0;margin:0}
 #fullPanel.cx-on .stage-card .console3d-frame{height:100%}
 #fullPanel.cx-on .stage-card .view3d-row{flex:none;margin-top:6px}
@@ -3934,7 +3935,7 @@ body.cx-lock{overflow:hidden}
  #fullPanel.cx-on .cx-info .cx-zoomslot .viz-box{max-height:236px}
 }
 @media (max-width:1150px){
- #fullPanel.cx-on .stage-card.cx-view{grid-template-columns:400px minmax(0,calc((100vh - 400px)*0.88)) 322px}
+ #fullPanel.cx-on .stage-card.cx-view{grid-template-columns:380px minmax(0,calc((100vh - 388px)*0.94)) 322px}
 }
 
 </style>
