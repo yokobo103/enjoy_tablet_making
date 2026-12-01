@@ -110,6 +110,40 @@
   }
   initEmbedMode();
 
+  /* ---------- milling embed: keep the batch looping ----------
+     The co-mill scene runs ONE finite batch and then sits finished
+     (badge 整粒完了, rotor idling) for good — it is the only tour
+     station that stops. In embed mode only, watch the badge and, a
+     few seconds after a batch completes, press the page's own reset
+     button so a fresh batch starts and the station keeps moving for
+     as long as the visitor stays. The standalone exhibit (no
+     embed=1) keeps its single-batch behaviour, and the scene file
+     itself is untouched: this lives entirely in the embed layer. */
+  function initMillingAutoLoop() {
+    var page = '';
+    try { page = (location.pathname || '').split('/').pop() || ''; } catch (e) { return; }
+    if (page !== 'milling.html') return;
+    if (!document.documentElement || !document.documentElement.classList ||
+        !document.documentElement.classList.contains('embed')) return;
+    var pending = false;
+    setInterval(function () {
+      var badge = document.getElementById('badgeNow');
+      var btn = document.getElementById('resetBtn');
+      if (!badge || !btn) return;
+      if (badge.textContent.indexOf('整粒完了') < 0) { pending = false; return; }
+      if (pending) return;
+      pending = true;
+      setTimeout(function () {
+        var b2 = document.getElementById('badgeNow');
+        if (b2 && b2.textContent.indexOf('整粒完了') >= 0) btn.click();
+      }, 3000);
+    }, 800);
+  }
+  if (typeof document !== 'undefined') {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initMillingAutoLoop);
+    else initMillingAutoLoop();
+  }
+
   /* ---------- camera spec ---------- */
   function applyControlSpec(controls, camera, renderer) {
     if (!controls || !camera) return;
