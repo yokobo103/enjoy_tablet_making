@@ -732,6 +732,7 @@ body.tut-active .nyabit-bubble{max-width:min(430px,calc(100vw - 28px))}
 .pro-route-chip{border:1.5px solid var(--line);background:var(--panel-2);border-radius:999px;padding:5px 12px;font-size:.8rem;font-weight:700;color:var(--ink-soft);white-space:nowrap}
 .pro-route-chip.on{border-color:var(--amber);background:var(--amber-soft);color:var(--ink);font-weight:900}
 .pro-route-chip.done{border-color:var(--teal);color:var(--teal-dark)}
+.pro-route-chip.preview{border:1.5px dashed var(--amber);color:var(--ink);animation:proGlow 1.6s ease-in-out infinite}
 .pro-route-arrow{color:var(--ink-soft);font-size:.75rem}
 .pro-scenes{overflow-y:auto;min-height:0}
 .pro-scene{text-align:center}
@@ -3429,7 +3430,7 @@ var PRO_STATIONS=[
   face:"normal",
   pre:{face:"excited",
    line:"これから造粒（ぞうりゅう）というものをするよ！粉にくっつく液を少しずつかけて粒を育てるんだ。これで錠剤を作りやすくなったり、効き目を調整したりもできるんだ",
-   watch:""},
+   watch:"予告編：このあとやる造粒の様子"},
   line:"粒を育てる前に、まずは造粒機の中で予備混合。乾いた粉同士を風で均一に混ぜておくよ。ムラがあると、錠剤ごとに効き目がバラバラになっちゃう",
   watch:"スプレーはまだなし。乾いた粉が風で舞い上がって混ざるところ"},
  {verb:"粒を育てる", name:"流動層造粒", src:"3d/fluidbed.html?embed=1&air=55&spray=50&atom=0.28&temp=60",
@@ -3469,6 +3470,7 @@ function prologueFirstRunGate(){
 }
 function proFaceSrc(face){ var img=document.querySelector('img[data-nyabit-face="'+face+'"]'); return img?img.getAttribute("src"):""; }
 var proFrames={};
+var proPreFrame=null;
 function proEnsureFrame(k){
  if(k<0||k>=PRO_STATIONS.length||proFrames[k])return;
  var mount=$("proStage"+(k+1)); if(!mount)return;
@@ -3483,6 +3485,8 @@ function proEnsureFrame(k){
   if(st.preset){ try{ var d=f.contentDocument; var b=d&&d.querySelector('[data-preset="'+st.preset+'"]'); if(b)b.click(); }catch(e){} }
  });
  mount.appendChild(f); proFrames[k]=f;
+ if(st.pre){ var nx=PRO_STATIONS[k+1];
+  if(nx&&nx.src){ var pf=document.createElement("iframe"); pf.setAttribute("scrolling","no"); pf.className="pro-frame"; pf.title=nx.name+"の3D（予告）"; pf.src=nx.src; pf.style.display="none"; mount.appendChild(pf); proPreFrame=pf; } }
  setTimeout(function(){
   var note=mount.querySelector(".pro-stage-load");
   if(note&&note.style.display!=="none")note.textContent="3Dの読み込みに時間がかかっています。待たなくても「つぎへ」で進めます。";
@@ -3493,7 +3497,17 @@ function proRender(){
  var scenes=document.querySelectorAll(".pro-scene");
  for(var i=0;i<scenes.length;i++)scenes[i].hidden=(i!==proScene);
  var d=proData(proScene);
- if(proBeat===0&&d&&d.pre)d=d.pre;
+ var preActive=(proBeat===0&&d&&!!d.pre);
+ if(preActive)d=d.pre;
+ if(proPreFrame){ var mainF=proFrames[proScene-1];
+  proPreFrame.style.display=preActive?"block":"none";
+  if(mainF)mainF.style.display=preActive?"none":"block";
+  var sec=document.querySelectorAll(".pro-scene")[proScene];
+  var tagV=sec?sec.querySelector(".pro-station-verb"):null;
+  var tagN=sec?sec.querySelector(".pro-station-name"):null;
+  if(tagV&&tagN){ if(tagV.dataset.orig===undefined){ tagV.dataset.orig=tagV.textContent; tagN.dataset.orig=tagN.textContent; }
+   if(preActive){ var nxS=PRO_STATIONS[proScene]; if(nxS){ tagV.textContent=nxS.verb; tagN.textContent=nxS.name; } }
+   else { tagV.textContent=tagV.dataset.orig; tagN.textContent=tagN.dataset.orig; } } }
  var img=$("proNyabitImg"); if(img){ var src=proFaceSrc(d.face); if(src)img.src=src; }
  var line=$("proNyabitLine"); if(line)line.textContent=d.line;
  var watch=$("proNyabitWatch"); if(watch){ watch.textContent=d.watch?("見どころ： "+d.watch):""; watch.style.display=d.watch?"":"none"; }
@@ -3503,6 +3517,7 @@ function proRender(){
  for(var j=0;j<chips.length;j++){
   chips[j].classList.toggle("on",proScene>=1&&proScene<=PRO_STATIONS.length&&j===proScene-1);
   chips[j].classList.toggle("done",proScene===total-1||(proScene>=1&&j<proScene-1));
+  chips[j].classList.toggle("preview",preActive&&j===proScene);
  }
  if(proScene>=1&&proScene<=PRO_STATIONS.length){ proEnsureFrame(proScene-1); proEnsureFrame(proScene); }
  if(proScene===total-1){ var sub=$("proScene3Sub"); if(sub)sub.textContent=proTutPending?"このあと、チュートリアルで操作を一緒に練習するよ。":"品目を選ぶと、製造が始まるよ。";
