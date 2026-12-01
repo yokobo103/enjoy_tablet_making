@@ -751,12 +751,14 @@ body.tut-active .nyabit-bubble{max-width:min(430px,calc(100vw - 28px))}
 .pro-nyabit-name{font-size:.72rem;font-weight:900;color:var(--teal-dark)}
 .pro-nyabit-bubble p{margin:2px 0 0;font-size:.9rem;line-height:1.55;font-weight:700}
 .pro-nyabit-bubble p.pro-nyabit-watch{font-size:.78rem;line-height:1.5;color:var(--ink-soft)}
-.pro-nav{position:absolute;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:350;display:flex;gap:10px;align-items:center}
-.pro-quiet{background:var(--panel);border:1.5px solid var(--line);color:var(--ink-soft);font:inherit;font-size:.88rem;font-weight:700;cursor:pointer;padding:9px 14px;border-radius:999px;box-shadow:var(--shadow)}
-.pro-quiet:hover{color:var(--ink)}
-.pro-next{background:var(--amber);color:#1a1200;border:2px solid #fff;border-radius:12px;padding:12px 26px;font:inherit;font-weight:900;font-size:1.02rem;cursor:pointer;animation:proGlow 1.6s ease-in-out infinite}
+.pro-nav{position:absolute;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:350;display:flex;gap:8px;align-items:center;background:var(--panel);border:2px solid var(--line);border-radius:999px;padding:8px;box-shadow:0 14px 34px rgba(0,0,0,.38)}
+.pro-quiet{background:var(--panel-2);border:1.5px solid var(--ink-soft);color:var(--ink);font:inherit;font-size:.95rem;font-weight:700;cursor:pointer;padding:11px 18px;border-radius:999px}
+.pro-quiet:hover{border-color:var(--ink)}
+.pro-quiet:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.pro-next{background:var(--amber);color:#1a1200;border:2px solid rgba(26,18,0,.45);border-radius:999px;padding:13px 30px;font:inherit;font-weight:900;font-size:1.08rem;cursor:pointer;animation:proGlow 1.6s ease-in-out infinite}
+.pro-next:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 @keyframes proGlow{0%,100%{box-shadow:0 0 0 0 rgba(240,184,74,.55)}50%{box-shadow:0 0 0 9px rgba(240,184,74,0)}}
-@media(max-width:760px){.pro-panel{padding:14px 12px 12px;max-height:calc(100dvh - 150px)}.pro-title{font-size:1.35rem}.pro-stage3d{height:44dvh}.pro-nyabit{max-width:100%}}
+@media(max-width:760px){.pro-panel{padding:14px 12px 12px;max-height:calc(100dvh - 150px)}.pro-title{font-size:1.35rem}.pro-stage3d{height:44dvh}.pro-nyabit{max-width:100%}.pro-nav{padding:6px;gap:6px}.pro-next{padding:12px 22px}.pro-quiet{padding:10px 14px}}
 </style>
 </head>
 <body>
