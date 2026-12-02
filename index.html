@@ -911,18 +911,21 @@ body.tut-active .nyabit-bubble{max-width:min(430px,calc(100vw - 28px))}
 <div class="pro-stage3d" id="proStage3"><div class="pro-stage-load">3Dを読み込んでいます…</div><div class="pro-station-tag"><span class="pro-station-verb">粒を育てる</span><span class="pro-station-name">流動層ワンポット（造粒機）</span></div></div>
 </section>
 <section class="pro-scene" data-pro="4" hidden>
-<div class="pro-stage3d" id="proStage4"><div class="pro-stage-load">3Dを読み込んでいます…</div><div class="pro-station-tag"><span class="pro-station-verb">大きさをそろえる</span><span class="pro-station-name">整粒（コーミル）</span></div></div>
+<div class="pro-stage3d" id="proStage4"><div class="pro-stage-load">3Dを読み込んでいます…</div><div class="pro-station-tag"><span class="pro-station-verb">乾かす</span><span class="pro-station-name">流動層ワンポット（造粒機）</span></div></div>
 </section>
 <section class="pro-scene" data-pro="5" hidden>
-<div class="pro-stage3d" id="proStage5"><div class="pro-stage-load">3Dを読み込んでいます…</div><div class="pro-station-tag"><span class="pro-station-verb">仕上げに混ぜる</span><span class="pro-station-name">後末・滑沢剤混合</span></div></div>
+<div class="pro-stage3d" id="proStage5"><div class="pro-stage-load">3Dを読み込んでいます…</div><div class="pro-station-tag"><span class="pro-station-verb">大きさをそろえる</span><span class="pro-station-name">整粒（コーミル）</span></div></div>
 </section>
 <section class="pro-scene" data-pro="6" hidden>
-<div class="pro-stage3d" id="proStage6"><div class="pro-stage-load">3Dを読み込んでいます…</div><div class="pro-station-tag"><span class="pro-station-verb">形にする</span><span class="pro-station-name">打錠</span></div></div>
+<div class="pro-stage3d" id="proStage6"><div class="pro-stage-load">3Dを読み込んでいます…</div><div class="pro-station-tag"><span class="pro-station-verb">仕上げに混ぜる</span><span class="pro-station-name">後末・滑沢剤混合</span></div></div>
 </section>
 <section class="pro-scene" data-pro="7" hidden>
-<div class="pro-stage3d" id="proStage7"><div class="pro-stage-load">3Dを読み込んでいます…</div><div class="pro-station-tag"><span class="pro-station-verb">膜で包む</span><span class="pro-station-name">フィルムコーティング</span></div></div>
+<div class="pro-stage3d" id="proStage7"><div class="pro-stage-load">3Dを読み込んでいます…</div><div class="pro-station-tag"><span class="pro-station-verb">形にする</span><span class="pro-station-name">打錠</span></div></div>
 </section>
 <section class="pro-scene" data-pro="8" hidden>
+<div class="pro-stage3d" id="proStage8"><div class="pro-stage-load">3Dを読み込んでいます…</div><div class="pro-station-tag"><span class="pro-station-verb">膜で包む</span><span class="pro-station-name">フィルムコーティング</span></div></div>
+</section>
+<section class="pro-scene" data-pro="9" hidden>
 <div class="pro-tablet-wrap"><svg width="150" height="110" viewBox="0 0 220 160" role="img" aria-label="完成した錠剤"><defs><radialGradient id="proTabGrad2" cx="0.38" cy="0.32" r="0.95"><stop offset="0" stop-color="#ffffff"/><stop offset="0.7" stop-color="#f1f3f0"/><stop offset="1" stop-color="#dde2dc"/></radialGradient></defs><ellipse cx="110" cy="134" rx="74" ry="10" fill="rgba(0,0,0,.18)"/><circle cx="110" cy="78" r="56" fill="url(#proTabGrad2)" stroke="#c3c9c3" stroke-width="1.5"/><ellipse cx="88" cy="52" rx="26" ry="13" fill="rgba(255,255,255,.55)"/><line x1="64" y1="78" x2="156" y2="78" stroke="#b4bab4" stroke-width="4" stroke-linecap="round"/></svg></div>
 <h2 class="pro-title">さあ、粉の前に立とう</h2>
 <p class="pro-text" id="proScene3Body">最初の工程は、造粒工程の中の「予備混合」。薬の粉を全体に散らすところから、製造が始まります。</p>
@@ -3402,10 +3405,10 @@ function closeTutEnd(){ var ov=$("tutEndOverlay"); if(ov){ ov.classList.remove("
 /* ===== v65: プロローグ — factory tour =====
    A guided tour shown once, before the tutorial, on the very first
    visit: (0) the finished tablet and the stakes — this is medicine a
-   person swallows, and only passing tablets reach them; (1-6) the
+   person swallows, and only passing tablets reach them; (1-7) the
    line, one station at a time, each station's real 3D exhibit running
    live in embed mode while Nyabit says, in one line, what the stage
-   is FOR (plus one "watch for" line); (7) the descent to the first
+   is FOR (plus one "watch for" line); (8) the descent to the first
    stage, 予備混合. Skippable at every point; finishing or skipping
    marks PROLOGUE_KEY and hands over to the tutorial when this was
    the first-run gate. Re-entry lives in the menu (プロローグ), which
@@ -3445,6 +3448,10 @@ var PRO_STATIONS=[
   face:"excited",
   line:"粉のままじゃ扱いにくいから、粒に育てるよ。くっつける液を霧にして吹きかけ、風で舞わせながら少しずつ大きくする。育て終わったら、同じ釜のまま乾かして仕上げるよ",
   watch:"吹き上がる粉と、吹きかけられる細かい霧"},
+ {verb:"乾かす", name:"流動層ワンポット（造粒機）", src:"3d/fluidbed.html?embed=1&air=55&spray=50&atom=0.28&temp=60", drykick:true,
+  face:"normal",
+  line:"育てた粒は、吹きかけた液でまだ湿っている。釜はそのまま、スプレーを止めて風で乾かすよ。湿ったままだと、次に進めないんだ",
+  watch:"濃い色の粒が、少しずつ淡い色に戻っていくところ"},
  {verb:"大きさをそろえる", name:"整粒（コーミル）", src:"3d/milling.html?embed=1&scenario=standard&ap=1.20&rpm=1800",
   face:"thinking",
   line:"大きさがバラバラだと、このあと困る。ミルに通して、粒の大きさをそろえ直すよ",
@@ -3478,6 +3485,25 @@ function prologueFirstRunGate(){
 }
 function proFaceSrc(face){ var img=document.querySelector('img[data-nyabit-face="'+face+'"]'); return img?img.getAttribute("src"):""; }
 var proFrames={};
+var proFrameLoaded={}, proDryKicked=false;
+/* The drying station's iframe starts with the spray ON (same params as
+   the granulation station) so its bed builds up moisture while it sits
+   preloaded behind the granulation scene. The moment the visitor
+   ARRIVES at the drying scene, the tour sends the game's own live-sync
+   message with the spray cut and the air hot — the file's own
+   乾燥仕上げ preset values — so the wet granules visibly dry, exactly
+   like phase 3 of the granulation stage in the game itself. */
+function proDryKick(){
+ for(var i=0;i<PRO_STATIONS.length;i++){
+  if(!PRO_STATIONS[i].drykick)continue;
+  if(proScene!==i+1||proDryKicked)return;
+  var f=proFrames[i];
+  if(!f||!proFrameLoaded[i])return;
+  proDryKicked=true;
+  var send=function(){ try{ f.contentWindow.postMessage({type:"tablet3d-params", params:{air:60, spray:0, atom:0.28, temp:88}}, "*"); }catch(e){} };
+  send(); setTimeout(send,700); setTimeout(send,1800);
+ }
+}
 function proEnsureFrame(k){
  if(k<0||k>=PRO_STATIONS.length||proFrames[k])return;
  var mount=$("proStage"+(k+1)); if(!mount)return;
@@ -3488,8 +3514,10 @@ function proEnsureFrame(k){
  f.className="pro-frame"; f.title=st.name+"の3D";
  f.src=st.src;
  f.addEventListener("load",function(){
+  proFrameLoaded[k]=true;
   var note=mount.querySelector(".pro-stage-load"); if(note)note.style.display="none";
   if(st.preset){ try{ var d=f.contentDocument; var b=d&&d.querySelector('[data-preset="'+st.preset+'"]'); if(b)b.click(); }catch(e){} }
+  proDryKick();
  });
  mount.appendChild(f); proFrames[k]=f;
  setTimeout(function(){
@@ -3523,6 +3551,7 @@ function proRender(){
   chips[j].classList.toggle("done",proScene===total-1||(proScene>=1&&j<proScene-1));
  }
  if(proScene>=1&&proScene<=PRO_STATIONS.length){ proEnsureFrame(proScene-1); proEnsureFrame(proScene); }
+ proDryKick();
  if(proScene===total-1){ var sub=$("proScene3Sub"); if(sub)sub.textContent=proTutPending?"このあと、チュートリアルで操作を一緒に練習するよ。":"品目を選ぶと、製造が始まるよ。";
   var body=$("proScene3Body"); if(body)body.textContent=proTutPending?"このあと、チュートリアルで品目を選んで、造粒工程の最初の手順「予備混合」から一緒に練習しよう。":"最初の工程は、造粒工程の中の「予備混合」。薬の粉を全体に散らすところから、製造が始まります。"; }
 }
@@ -3561,9 +3590,9 @@ function proNext(){
   var gl=document.createElement("span"); gl.className="pro-route-group-label"; gl.textContent="造粒工程（流動層ワンポット）"; grp.appendChild(gl);
   var gc=document.createElement("span"); gc.className="pro-route-group-chips";
   gc.appendChild(mkChip(PRO_STATIONS[1])); gc.appendChild(mkArrow()); gc.appendChild(mkChip(PRO_STATIONS[2]));
-  gc.appendChild(mkArrow()); var ds=document.createElement("span"); ds.className="pro-route-sub"; ds.textContent="乾燥"; gc.appendChild(ds);
+  gc.appendChild(mkArrow()); gc.appendChild(mkChip(PRO_STATIONS[3]));
   grp.appendChild(gc); route.appendChild(grp);
-  for(var gi=3;gi<PRO_STATIONS.length;gi++){ route.appendChild(mkArrow()); route.appendChild(mkChip(PRO_STATIONS[gi])); }
+  for(var gi=4;gi<PRO_STATIONS.length;gi++){ route.appendChild(mkArrow()); route.appendChild(mkChip(PRO_STATIONS[gi])); }
  }
  var n=$("proNextBtn"); if(n)n.addEventListener("click",proNext);
  var b=$("proBackBtn"); if(b)b.addEventListener("click",function(){ if(proBeat===1){ proBeat=0; proRender(); } else if(proScene>0){ proScene--; proBeat=0; proRender(); } });
