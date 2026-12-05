@@ -765,13 +765,25 @@ body.tut-active .nyabit-bubble{max-width:min(430px,calc(100vw - 28px))}
 .pro-next:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 @keyframes proGlow{0%,100%{box-shadow:0 0 0 0 rgba(240,184,74,.55)}50%{box-shadow:0 0 0 9px rgba(240,184,74,0)}}
 @media(max-width:760px){.pro-panel{padding:14px 12px 12px;max-height:calc(100dvh - 150px)}.pro-title{font-size:1.35rem}.pro-stage3d{height:44dvh}.pro-nyabit{max-width:100%}.pro-nav{padding:6px;gap:6px}.pro-next{padding:12px 22px}.pro-quiet{padding:10px 14px}}
+.pc-only-gate{display:none}
+@media(max-width:860px){.pc-only-gate{position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;padding:24px;background:#f4f1e8;color:#17352e;text-align:center}.pc-only-card{max-width:340px}.pc-only-icon{font-size:3rem;line-height:1}.pc-only-card h2{font-size:1.65rem;line-height:1.35;margin:14px 0 10px}.pc-only-card p{font-size:1rem;line-height:1.7;margin:0 0 18px}.pc-only-url{font-weight:800;word-break:break-all;background:#fff;border:2px solid #177e70;border-radius:12px;padding:10px;margin-bottom:14px}.pc-only-copy{font:inherit;font-weight:900;background:#177e70;color:#fff;border:0;border-radius:999px;padding:12px 22px;cursor:pointer}.pc-only-dismiss{display:block;margin:16px auto 0;background:none;border:0;color:#5b6b66;font:inherit;font-size:.85rem;text-decoration:underline;cursor:pointer}}
 </style>
 </head>
 <body>
+<div class="pc-only-gate" role="dialog" aria-modal="true" aria-labelledby="pcOnlyTitle">
+  <div class="pc-only-card">
+    <div class="pc-only-icon" aria-hidden="true">💻</div>
+    <h2 id="pcOnlyTitle">スマホでは遊べません</h2>
+    <p>このゲームはPC専用です。<br>PCで開いてください。</p>
+    <div class="pc-only-url">enjoytabletmaking.vercel.app</div>
+    <button type="button" class="pc-only-copy" onclick="if(navigator.clipboard){navigator.clipboard.writeText('https://enjoytabletmaking.vercel.app');this.textContent='URLをコピーしました';}">URLをコピー</button>
+    <button type="button" class="pc-only-dismiss" onclick="this.closest('.pc-only-gate').style.display='none'">それでも表示する</button>
+  </div>
+</div>
 <div class="wrap">
 <header class="intro">
 <h1>楽しい錠剤づくりゲーム <span class="accent">— 全工程編</span></h1>
-<p class="pc-note">このゲームはPCでのプレイがおすすめです</p>
+<p class="pc-note">このゲームはPC専用です</p>
 <p>錠剤の製造工程と品質への影響を、試行錯誤しながら学ぶシミュレーター。粉からコーティングまで通して作ります。</p>
 <p class="flow-line">造粒（流動層ワンポット：予備混合 → 造粒 → 乾燥）→ 整粒 → 混合（後末混合 → 滑沢剤混合）→ 打錠 → コーティング → 最終QC</p>
 <div class="goal"><b>目的</b><span>パラメーターの意味と、工程同士のつながりを理解すること。</span></div>
