@@ -29,7 +29,8 @@
 .intro h1{font-size:clamp(1.7rem,5.4vw,2.5rem);font-weight:900;line-height:1.25;margin:0 0 8px}.intro h1 .accent{color:var(--teal)}.intro p{color:var(--ink-soft);max-width:52em;margin:0}.intro .pc-note{font-size:.86rem;font-weight:700;color:var(--teal-dark);margin:0 0 8px}.intro .flow-line{margin-top:10px;font-weight:700;color:var(--ink);font-size:.95rem}.intro .start-line{margin-top:6px;font-size:.9rem}
 .goal{display:flex;gap:10px;margin-top:14px;background:var(--amber-soft);border:1px solid var(--amber);border-radius:14px;padding:12px 14px;font-size:.92rem}.goal b{background:var(--amber);color:#1a1200;border-radius:8px;padding:2px 10px;flex:none;height:fit-content}
 .mode-switch{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:14px}@media(max-width:760px){.mode-switch{grid-template-columns:1fr}}
-.factory-map{display:flex;gap:4px;flex-wrap:wrap;margin:12px 0;align-items:center}.fm-step{flex:1;min-width:86px;text-align:center;padding:8px 4px;border-radius:10px;border:2px solid var(--line);background:var(--panel-2);font-size:.78rem;font-weight:700}.fm-step.now{border-color:var(--amber);background:var(--amber-soft)}.fm-step.done{border-color:var(--green);background:var(--green-soft)}.fm-step.bad{border-color:var(--red);background:var(--red-soft)}
+.factory-map{display:flex;gap:4px;flex-wrap:wrap;margin:12px 0;align-items:flex-start}
+.factory-map>.fm-step{margin-top:20px}.fm-step{flex:1;min-width:86px;text-align:center;padding:8px 4px;border-radius:10px;border:2px solid var(--line);background:var(--panel-2);font-size:.78rem;font-weight:700}.fm-step.now{border-color:var(--amber);background:var(--amber-soft)}.fm-step.done{border-color:var(--green);background:var(--green-soft)}.fm-step.bad{border-color:var(--red);background:var(--red-soft)}
 .passport{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}@media(max-width:640px){.passport{grid-template-columns:repeat(2,1fr)}}.pp-cell{background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:8px 10px}.pp-cell .pl{font-size:.7rem;color:var(--ink-soft);font-weight:700}.pp-cell .pv{font-weight:900;font-size:1.02rem}.pp-cell.warn{border-color:var(--amber);background:var(--amber-soft)}.pp-cell.bad{border-color:var(--red);background:var(--red-soft)}
 .particles{display:flex;flex-wrap:wrap;gap:5px;align-items:center;min-height:64px;background:var(--panel-2);border:1px dashed var(--line);border-radius:10px;padding:10px;margin-top:10px}.grain{border-radius:50%;flex:none;border:1.5px solid rgba(0,0,0,.25)}
 .stage-card{border:1.5px solid var(--line);border-radius:12px;padding:14px;margin-top:12px}.stage-card.locked{opacity:.45}.stage-card.now{border-color:var(--teal);border-width:2.5px;box-shadow:var(--shadow)}.stage-card h3{margin:0 0 2px;font-size:1rem}.detail-tip{background:#fffbe8;border:1px solid #d9c26a;border-radius:8px;padding:8px 10px;font-size:.84rem;color:#2b2400;margin:8px 0}@media(prefers-color-scheme:dark){.detail-tip{background:#2e2a16;color:#f3e9b8}}
@@ -578,10 +579,10 @@ body.is-sliding *,body.is-sliding *::before,body.is-sliding *::after{animation-p
    tutorial is running. Faces are the seven GPT expression PNGs, each
    declared as a static img in the markup so the single-file export
    inlines every face individually. */
-.nyabit-root{position:fixed;left:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:140;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.nyabit-root{position:fixed;left:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:140;display:flex;flex-direction:row;align-items:flex-end;gap:8px}
 body.tut-active .nyabit-root{z-index:320}
 body.zk-open .nyabit-root{z-index:320}
-.nyabit-icon{width:52px;height:52px;border-radius:50%;border:2px solid var(--teal);background:#fff;padding:0;cursor:pointer;box-shadow:var(--shadow);overflow:hidden;flex:none}
+.nyabit-icon{order:-1;width:52px;height:52px;border-radius:50%;border:2px solid var(--teal);background:#fff;padding:0;cursor:pointer;box-shadow:var(--shadow);overflow:hidden;flex:none}
 .nyabit-icon img{width:100%;height:100%;object-fit:cover;display:block}
 .nyabit-icon:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
 /* v59: OFF state — the icon stays at the bottom-left, dimmed and
@@ -589,7 +590,7 @@ body.zk-open .nyabit-root{z-index:320}
    The bubble never shows while off (nyabitSay is gated on the flag). */
 .nyabit-root.is-off .nyabit-icon{opacity:.42;filter:grayscale(1);border-style:dashed}
 .nyabit-root.is-off .nyabit-bubble{display:none}
-.nyabit-bubble{background:var(--panel);border:2px solid var(--teal);border-radius:14px;box-shadow:var(--shadow);padding:8px 12px 10px;max-width:min(350px,calc(100vw - 28px))}
+.nyabit-bubble{background:var(--panel);border:2px solid var(--teal);border-radius:14px;box-shadow:var(--shadow);padding:8px 12px 10px;max-width:min(300px,calc(100vw - 76px))}
 .nyabit-bubble.is-warn{border-color:var(--amber)}
 .nyabit-bubble.is-bad{border-color:var(--red)}
 .nyabit-bubble.is-good{border-color:var(--green)}

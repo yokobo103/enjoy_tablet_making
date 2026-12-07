@@ -61,6 +61,11 @@
     /* with the stage filling the frame, the bottom-left legend would sit
        under the shared hint pill; lift it above the pill */
     'html.embed .legend{bottom:46px}',
+    /* the camera hint pill leaves the bottom-left (owner pass 2026-12-08):
+       at the stage's bottom edge it sat on the readout strip / legend.
+       Default embed spot is the top centre of the stage, where no page
+       puts text; press pages override it to the bottom-right below. */
+    'html.embed #ctrlSpecHint{left:50%!important;right:auto!important;top:10px!important;bottom:auto!important;transform:translateX(-50%)}',
     /* top-of-stage text runs a size smaller in embed (owner's pass 2026-11-30):
        the state badge on panel-type scenes and the press HUD */
     'html.embed .state-badge{padding:8px 11px}',
@@ -85,8 +90,16 @@
     'html.embed.readband .legend{bottom:8px;left:10px}',
     'html.embed.readband .legend:has(ul){left:auto;right:10px;max-width:48%}',
     /* the shared camera hint pill would otherwise sit on the readout
-       strip at the iframe's bottom edge; park it in the band, right side */
-    'html.embed.readband #ctrlSpecHint{left:auto!important;right:10px!important;bottom:80px!important}'
+       strip at the iframe's bottom edge; it goes to the top centre,
+       clear of the whole read band (owner pass 2026-12-08) */
+    'html.embed.readband #ctrlSpecHint{left:50%!important;right:auto!important;top:10px!important;bottom:auto!important;transform:translateX(-50%)}'
+  ].join('\n');
+
+  /* press pages (prototype / rotary): both top corners carry HUD text
+     (phase left, spec right), so the hint pill parks at the bottom-right,
+     opposite the legend (owner pass 2026-12-08) */
+  var PRESS_CSS = [
+    'html.embed #ctrlSpecHint{left:auto!important;right:10px!important;top:auto!important;bottom:10px!important;transform:none}'
   ].join('\n');
 
   function initEmbedMode() {
@@ -102,9 +115,10 @@
     try { page = (location.pathname || '').split('/').pop() || ''; } catch (e) {}
     var rb = (page === 'fluidbed.html' || page === 'mixing.html' || page === 'milling.html');
     if (rb) { if (root.classList) root.classList.add('readband'); else root.className += ' readband'; }
+    var press = (page === 'prototype.html' || page === 'rotary.html');
     var st = document.createElement('style');
     st.id = 'embedSpecStyle';
-    st.textContent = EMBED_CSS + (rb ? READBAND_CSS : '');
+    st.textContent = EMBED_CSS + (rb ? READBAND_CSS : '') + (press ? PRESS_CSS : '');
     (document.head || root).appendChild(st);
     if (rb) setTimeout(function () { try { window.dispatchEvent(new Event('resize')); } catch (e) {} }, 60);
   }
