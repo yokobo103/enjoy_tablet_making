@@ -237,7 +237,7 @@
         var dr = dryRate(T, a);
         var ae = atomEffects(p, T);
         var sEff = s * ae.reach;
-        sim.M += (sEff * 0.020 - sim.M * dr) * dt * 3.2;
+        sim.M += (sEff * 0.020 - sim.M * dr) * dt * 0.55;
         sim.M = Math.min(Math.max(sim.M, 0), M_MAX);
         // 粒の成長: 適湿帯(0.03..0.16)でスプレーに比例して育つ。強風では摩損。
         var band = 0;
@@ -509,8 +509,8 @@
       var coneInner = sprayCone(0.035, 0.55, 1.55, 0.20); // 濃い芯の部分
 
       /* ---- 粉体粒子（InstancedMesh） ---- */
-      var N = 850;
-      var pGeo = new THREE.IcosahedronGeometry(0.082, 1); // 真球でない、やや粗い顆粒の形
+      var N = 1150;
+      var pGeo = new THREE.IcosahedronGeometry(0.072, 1); // 真球でない、やや粗い顆粒の形
       var pMat = new THREE.MeshStandardMaterial({ roughness: 0.95, metalness: 0.0, flatShading: true });
       var powder = new THREE.InstancedMesh(pGeo, pMat, N);
       powder.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -522,7 +522,7 @@
           rad: Math.sqrt(Math.random()),
           phase: Math.random(),
           speed: 0.7 + Math.random() * 0.6,
-          size: 0.5 + Math.pow(Math.random(), 2.0) * 1.5, // 微粉に偏った粒径分布（微粉〜顆粒）
+          size: 0.5 + Math.pow(Math.random(), 2.0) * 1.15, // 微粉に偏った粒径分布（微粉〜顆粒）
           grow: 0.7 + Math.random() * 0.6,                // 粒ごとの成長の進み方の違い
           tint: Math.random(),                            // 色味のばらつき
           wob: Math.random() * Math.PI * 2
@@ -603,7 +603,7 @@
 
       /* ---- 蒸気（乾燥で立つ水蒸気のモヤ） ---- */
       var STEAM = 130;
-      var steam = makePoints(STEAM, 0.34, 0xffffff, 0.0);
+      var steam = makePoints(STEAM, 0.24, 0xffffff, 0.0);
       steam.material.sizeAttenuation = true;
       var steamSeeds = [];
       for (var q = 0; q < STEAM; q++) steamSeeds.push({ a: Math.random() * Math.PI * 2, r: Math.sqrt(Math.random()), ph: Math.random(), sp: 0.5 + Math.random() * 0.7 });
@@ -711,7 +711,7 @@
         var aEff = inp.a * (1 - 0.45 * sim.L);          // 団粒が多いと流動が鈍る
         var bedTop = bedHeightOf(aEff);
         var wet = Math.min(sim.M / 0.19, 1);            // 色の湿りパラメーター（全体の目標値。適湿帯でも深い色まで届く割り当て）
-        var sizeScale = 0.55 + (sim.D - 120) / 780 * 1.5; // 粒子径→見た目の大きさ
+        var sizeScale = 0.52 + (sim.D - 120) / 780 * 0.85; // 粒子径→見た目の大きさ
         // キャリーオーバー: 強風で、しかも粒がまだ小さいほど起きやすい
         var co = Math.min(Math.max((inp.a - 0.86) / 0.14, 0), 1) * (1.2 - (sim.D / 900) * 0.55);
         co = Math.min(Math.max(co, 0), 1);
@@ -909,7 +909,7 @@
           sPos[q * 3 + 2] = Math.sin(ss.a + t * 0.1) * ss.r * (R - 0.5);
         }
         steam.geometry.attributes.position.needsUpdate = true;
-        steam.material.opacity = evap * 0.30;
+        steam.material.opacity = evap * 0.22;
 
         /* 気流の筋: 風量に比例した速さ・濃さ */
         var fPos = flow.geometry.attributes.position.array;
