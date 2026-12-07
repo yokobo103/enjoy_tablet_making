@@ -757,7 +757,7 @@ body.tut-active .nyabit-bubble{max-width:min(430px,calc(100vw - 28px))}
 .pro-nyabit-name{font-size:.72rem;font-weight:900;color:var(--teal-dark)}
 .pro-nyabit-bubble p{margin:2px 0 0;font-size:.9rem;line-height:1.55;font-weight:700}
 .pro-nyabit-bubble p.pro-nyabit-watch{font-size:.78rem;line-height:1.5;color:var(--ink-soft)}
-.pro-nav{position:absolute;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:350;display:flex;gap:8px;align-items:center;background:var(--panel);border:2px solid var(--line);border-radius:999px;padding:8px;box-shadow:0 14px 34px rgba(0,0,0,.38)}
+.pro-nav{position:static;align-self:flex-end;flex:none;margin-top:10px;display:flex;gap:8px;align-items:center;background:var(--panel);border:2px solid var(--line);border-radius:999px;padding:8px;box-shadow:0 14px 34px rgba(0,0,0,.38)}
 .pro-quiet{background:var(--panel-2);border:1.5px solid var(--ink-soft);color:var(--ink);font:inherit;font-size:.95rem;font-weight:700;cursor:pointer;padding:11px 18px;border-radius:999px}
 .pro-quiet:hover{border-color:var(--ink)}
 .pro-quiet:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
@@ -4036,6 +4036,7 @@ function nyabitReact(prob,cls){
    the place is fixed per screen, only the anchor is measured. ===== */
 (function(){
  var pn=$("proNyabit"); if(pn){ var sc=document.querySelector(".pro-scenes"); if(sc&&sc.parentElement&&pn.parentElement!==sc.parentElement)sc.parentElement.insertBefore(pn,sc.nextSibling); }
+ var nv=document.querySelector(".pro-nav"); if(nv){ var sc2=document.querySelector(".pro-scenes"); if(sc2&&sc2.parentElement){ var anchor=($("proNyabit")&&$("proNyabit").parentElement===sc2.parentElement)?$("proNyabit"):sc2.nextSibling; sc2.parentElement.insertBefore(nv,anchor); } }
  var root=$("nyabitRoot"); if(!root)return;
  var ticking=false;
  function place(){
