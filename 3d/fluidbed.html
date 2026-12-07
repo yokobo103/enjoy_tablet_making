@@ -710,7 +710,7 @@
 
         var aEff = inp.a * (1 - 0.45 * sim.L);          // 団粒が多いと流動が鈍る
         var bedTop = bedHeightOf(aEff);
-        var wet = Math.min(sim.M / 0.19, 1);            // 色の湿りパラメーター（全体の目標値。適湿帯でも深い色まで届く割り当て）
+        var wet = Math.min(sim.M / 0.13, 1);            // 色の湿りパラメーター（全体の目標値。適湿帯でも深い色まで届く割り当て）
         var sizeScale = 0.52 + (sim.D - 120) / 780 * 0.85; // 粒子径→見た目の大きさ
         // キャリーオーバー: 強風で、しかも粒がまだ小さいほど起きやすい
         var co = Math.min(Math.max((inp.a - 0.86) / 0.14, 0), 1) * (1.2 - (sim.D / 900) * 0.55);
