@@ -281,7 +281,7 @@ body.is-sliding *,body.is-sliding *::before,body.is-sliding *::after{animation-p
 .sticky-summary .ss-meta{color:var(--ink-soft);font-weight:700}
 .qc-summary{font-size:1.05rem;font-weight:900;border-radius:10px;padding:8px 12px;margin:0 0 8px;background:var(--red-soft);border:2px solid var(--red);color:var(--red)}
 .qc-summary.ok{background:var(--green-soft);border-color:var(--green);color:var(--green)}
-.qc-list{display:grid;gap:6px;margin-top:6px}
+.qc-list{display:grid;gap:6px;margin-top:6px} .qc-oneline{font-size:1.14rem;font-weight:900;line-height:1.55;padding:11px 14px;border-radius:10px;background:var(--panel-2);border:2px solid var(--line);margin-bottom:8px} .qc-oneline.ok{border-color:var(--green)} .qc-oneline.ng{border-color:var(--red)}
 .qc-item{display:flex;gap:10px;align-items:baseline;border-radius:10px;padding:9px 12px;font-size:.92rem}
 .qc-item.fail{background:var(--red-soft);border:2px solid var(--red);font-weight:900}
 .qc-item.fail .qc-mark{color:var(--red);font-size:1.05rem;flex:none}
@@ -2771,7 +2771,13 @@ if(cd.some(function(d){return d.key==="bridge"&&d.level==="bad"}))unlockTrouble(
 if(cd.some(function(d){return d.key==="orange"&&d.level==="bad"}))unlockTrouble("orangepeel");
 var qcFails=qcItems.filter(function(q){return !q.pass}), qcPasses=qcItems.filter(function(q){return q.pass});
 var qcSorted=qcFails.concat(qcPasses);
-var qcHtml='<div class="fb '+(passAll?"good":"bad")+'"><span class="fb-title">'+(passAll?"最終QC 合格":"❌ 最終QC 不合格")+' — <span style="color:'+SCENARIOS[state.mission].color+'">●</span> '+SCENARIOS[state.mission].short+'｜個性：'+SCENARIOS[state.mission].focusTag+'（今回 '+(gained>=0?"+":"")+gained+'pt／総時間 '+Math.round(full.used)+'分）</span>'
+var QC_PLAIN={"含量均一性 AV":"錠剤ごとに薬の量がバラバラな錠剤","含量（アッセイ）":"薬の量そのものがズレた錠剤","溶出率":"薬の溶け出す速さが合わない錠剤","崩壊":"ほぐれる速さが合わない錠剤","摩損度":"擦れて欠けやすい錠剤","重量":"重さが合わない錠剤","重量バラつき RSD":"重さがバラバラな錠剤","硬度":"硬さが合わない錠剤","外観：スティッキング":"杵に貼り付いて表面が荒れる錠剤","外観：キャッピング":"フタ状に割れてしまう錠剤","外観：バインディング":"型にくっついて抜けにくい錠剤","設備：杵折れ":"杵が折れたバッチ","外観：ピーリング":"膜がペリッと剥がれる錠剤","外観：剥がれ":"膜がところどころ欠けた錠剤","外観：ダスティング":"膜が粉っぽく仕上がった錠剤","外観：皮膜ムラ・双子化":"膜の乗りがムラな錠剤","造粒収率":"造粒で材料が飛びすぎたバッチ","造粒の成立":"造粒そのものが破綻したバッチ","総時間":"作るのに時間がかかりすぎたバッチ"};
+function qcNum(name){var q=null;qcItems.forEach(function(x){if(x.name===name)q=x;});if(!q)return null;var m=String(q.val).match(/[\d.]+/);return m?parseFloat(m[0]):null;}
+var oneLine;
+if(passAll){var traits=[];var dv=qcNum("溶出率");if(dv!==null&&dv>=90)traits.push("よく溶ける");var hv=qcNum("硬度");if(hv!==null&&hv>=130)traits.push("かっちり硬い");var fv=qcNum("摩損度");if(fv!==null&&fv<=0.2)traits.push("欠けにくい");oneLine=traits.length?("一言でいうと："+traits.join("、")+"、出荷できる錠剤。"):("一言でいうと：バランスよく仕上がった、出荷できる錠剤。");}
+else{var headP=QC_PLAIN[qcFails[0].name]||"規格外のある錠剤";oneLine="一言でいうと："+headP+"。"+(qcFails.length>1?("ほかにも規格外が"+(qcFails.length-1)+"項目。"):"")+"このままでは出荷できない。";}
+var oneLineHtml='<div class="qc-oneline '+(passAll?"ok":"ng")+'">'+oneLine+'</div>';
+var qcHtml=oneLineHtml+'<div class="fb '+(passAll?"good":"bad")+'"><span class="fb-title">'+(passAll?"最終QC 合格":"❌ 最終QC 不合格")+' — <span style="color:'+SCENARIOS[state.mission].color+'">●</span> '+SCENARIOS[state.mission].short+'｜個性：'+SCENARIOS[state.mission].focusTag+'（今回 '+(gained>=0?"+":"")+gained+'pt／総時間 '+Math.round(full.used)+'分）</span>'
  +(qcFails.length?'<div class="qc-summary">✗ 規格外 '+qcFails.length+'項目 — まずここから直す</div>':'<div class="qc-summary ok">✓ 全項目 規格内</div>')
  +'<div class="qc-list">'+qcSorted.map(function(q){ return q.pass
    ?'<div class="qc-item pass"><span class="qc-mark">✓</span><span class="qc-name">'+q.name+'</span><span>'+q.val+'</span></div>'
@@ -4322,6 +4328,9 @@ body.cx-lock{overflow:hidden}
 #fullPanel.cx-on .cx-infotext .check-result.cx-clamp::after{content:'\25BC \5168\6587';position:absolute;right:6px;bottom:2px;font-size:.68rem;font-weight:700;color:var(--teal);background:linear-gradient(90deg,transparent,#fff 40%);padding-left:14px}
 #fullPanel.cx-on .cx-infotext .check-result.cx-open{max-height:none;cursor:pointer}
 #fullPanel.cx-on .cx-infotext .check-result.cx-clamp{max-height:56px}
+#fullPanel.cx-on #fs_qc .cx-info{display:none}
+#fullPanel.cx-on #fs_qc .viz-col{grid-area:2/1/3/3!important}
+#fullPanel.cx-on #fs_qc .qc-list{grid-template-columns:1fr 1fr}
 #fullPanel.cx-on .cx-schematic canvas{width:88%!important;height:auto!important;display:block;margin:0 auto}
 #fullPanel.cx-on .cx-infotext .balance-box{padding:8px 10px}
 #fullPanel.cx-on .cx-infotext .carry-strip{font-size:.8rem;line-height:1.45;padding:6px 9px}
