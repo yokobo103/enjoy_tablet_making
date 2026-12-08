@@ -159,6 +159,11 @@ input[type=range]:active::-moz-range-thumb{background:var(--amber)}.ctl-scale{di
 @media(prefers-reduced-motion:reduce){.ev-lump,.ev-peel .flap,.ev-dust span{animation:none}}
 
 .dry-live{background:var(--panel-2);border:1.5px dashed var(--teal);border-radius:10px;padding:9px 12px;font-size:.92rem;font-weight:700;margin-top:6px}
+.dry-panel{border:1.5px solid var(--teal);background:var(--panel-2);border-radius:12px;padding:8px 10px;margin-top:8px}
+.dry-panel .dry-live{background:transparent;border:none;border-radius:0;padding:0;margin:0 0 6px}
+.dry-live .dl-moist{font-size:1.12rem}
+.dry-live .dl-val{font-size:1.55rem;font-weight:900}
+.dry-live .dl-sub{display:block;font-size:.78rem;font-weight:400;margin-top:2px;line-height:1.4}
 .stage-card .locked{opacity:.45}
 .seiri-anim{display:flex;align-items:center;gap:14px;justify-content:center;background:var(--panel-2);border:1px dashed var(--line);border-radius:10px;padding:12px;margin:8px 0;font-size:1.05rem;overflow:hidden}
 .seiri-anim .seiri-flow{letter-spacing:.3em;color:var(--amber)}
@@ -1285,7 +1290,7 @@ function undoStage(stage){
  lockNext(lockMap[stage]||[]);
  if(stage==="premix"){ var vt=$("onepotVizTitle"); if(vt)vt.textContent="👀 流動層の断面 — 予備混合フェーズ"; }
  if(stage==="gran"){ var vt2=$("onepotVizTitle"); if(vt2)vt2.textContent="👀 流動層の断面 — 造粒フェーズ"; }
- if(stage==="dry"){ if(window._dryTimer){clearInterval(window._dryTimer);window._dryTimer=null;} dryRun.active=false; dryRun.elapsed=0; dryRun.startMoisture=0; var dl=$("dryLive"); if(dl)dl.innerHTML="水分 "+full.pass.moisture.toFixed(1)+"% ／ 経過 0 分（目標帯 1.0〜2.5%）— やり直し中：止めるタイミングを決め直してください"; }
+ if(stage==="dry"){ if(window._dryTimer){clearInterval(window._dryTimer);window._dryTimer=null;} dryRun.active=false; dryRun.elapsed=0; dryRun.startMoisture=0; dryLiveRender("経過 0 分 ／ 目標帯 1.0〜2.5% — やり直し中：止めるタイミングを決め直してください"); }
  if(stage==="coat"){ var fq=$("finalQcBtn"); if(fq)fq.disabled=true; var fr=$("fullReport"); if(fr)fr.innerHTML="";  }
  try{refreshRedoUI();}catch(e){}
  showFc(stage,"<strong>↩ "+STAGE_SHORT[stage]+"をやり直します。</strong>前の実行結果は取り消しました（記録には残りません）。ただし使った時間は戻りません——再実行でもう一度時間がかかります。パラメーターを直して、もう一度実行してください。");
@@ -1625,8 +1630,8 @@ function renderFullStages(){
   +'<div id="fs_dry" class="locked"><h4 style="margin:14px 0 2px">フェーズ3 乾燥（同じ釜のまま — 終点は君が止める）</h4><div class="detail-tip">'+FULL_STAGES[2].tip+'</div>'
   +sliderRow("dryT","給気温度（造粒から引き継ぎ・調整可）",40,80,1,52,"℃")
   +'<p style="font-size:.86rem;margin:6px 0">風量は造粒から引き継ぎ：<strong class="mono" id="dryAirInherited">—</strong> 単位。乾燥はリアルタイム — 色と湯気で止めてください。</p>'
-  +'<div class="dry-live mono" id="dryLive">水分 — %　／　経過 0 分　（目標帯 1.0〜2.5%）</div>'
-  +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><button type="button" class="btn run-btn" id="dryStartBtn" style="margin-top:0">▶ 乾燥スタート</button><button type="button" class="btn btn-qc" id="dryStopBtn" disabled>⏹ 乾燥を止める（終点決定）</button></div>'
+  +'<div class="dry-panel" id="dryPanel"><div class="dry-live mono" id="dryLive"><span class="dl-status">💧 乾燥前</span> <span class="dl-moist">水分 <span class="dl-val">—</span>%</span><span class="dl-sub">経過 0 分 ／ 目標帯 1.0〜2.5%</span></div>'
+  +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button type="button" class="btn run-btn" id="dryStartBtn" style="margin-top:0">▶ 乾燥スタート</button><button type="button" class="btn btn-qc" id="dryStopBtn" disabled>⏹ 乾燥を止める（終点決定）</button></div></div>'
   +'<div class="check-result" id="fc_dry"></div></div>'
   +'</div>';
  h+='<div class="stage-card locked" id="fs_seiri"><h3>④ 整粒（ミル通過 — 操作なし）</h3><div class="detail-tip">'+FULL_STAGES[3].tip+'</div>'
@@ -1703,7 +1708,7 @@ function runFullStage(stage){
    p.d50=clamp(120+spray*2.2+(droplet-1)*55-Math.max(0,inlet-72)*3+(full.breakdown?90:0)-(airHigh?(air-105)*4.5:0)-(airLow?22:0),70,520);
    if(sprayDry)p.d50=Math.min(p.d50,150);
    p.span=clamp(1.05+Math.abs(droplet-1)*0.55+(sprayDry?0.6:0)+(full.breakdown?0.7:0)+(full.flags.lumps===1?0.45:0)+(airLow?0.45:0)+(airHigh?(air-105)*0.045:0),0.8,3.4);
-   p.moisture=clamp(3.6+overwet*1.9-(inlet-52)*0.05,2.2,11);
+   p.moisture=clamp(3.6+overwet*1.9-(inlet-52)*0.05,2.2,11); full.flags.granEndMoisture=p.moisture;
    p.flow=clamp(88-p.span*17-(p.d50>380?16:0)-(full.breakdown?18:0)-(airLow?14:0)-(airHigh?(air-105)*0.7:0),8,92);
    p.density=lot.density; p.friab=clamp(18+(sprayDry?26:0)+(full.breakdown?10:0)+(airHigh?(air-105)*1.1:0),5,85);
    p.rough=clamp(30+p.span*14,20,90);
@@ -1823,19 +1828,40 @@ function runFullStage(stage){
 }
 /* ---- Interactive drying: real-time progress, player decides the endpoint ---- */
 var dryRun={active:false,elapsed:0,startMoisture:0};
+/* 2026-12-08: the ONE current-moisture display. Every dryLive write goes
+   through here, always rendered from full.pass.moisture (single source),
+   and #dryLive lives inside #dryPanel, directly above the stop button. */
+function dryLiveRender(note){
+ var dl=$("dryLive"); if(!dl)return;
+ var m=full.pass.moisture;
+ var status, sub;
+ if(dryRun.active){
+  status=m>2.5?"🌬 乾燥中…":m>=1.0?"✨ 目標帯に入っています…":"⚠ 乾きすぎの領域です…";
+  if(dryRun.elapsed>0){ var dT=($("fi_dryT")?gv("dryT"):52); var airF=clamp((full.flags.air||80)/80,0.6,1.3); sub="経過 "+dryRun.elapsed+" 分 ／ 目標帯 1.0〜2.5% ／ LOD低下速度 約 "+(Math.max(0,(dT-25))*0.0028*airF).toFixed(3)+" %/分（温度 "+Math.round(dT)+"℃×風量）"; }
+  else sub="経過 0 分 ／ 目標帯 1.0〜2.5% ／ LOD低下速度は給気温度と風量で決まります";
+ } else if(full.done.dry){
+  status="⏹ 乾燥終了";
+  sub="経過 "+Math.max(0,(full.times.dry||6)-6)+" 分 ／ 目標帯 1.0〜2.5%";
+ } else {
+  status="💧 乾燥前";
+  sub="経過 0 分 ／ 目標帯 1.0〜2.5%";
+ }
+ if(note)sub=note;
+ dl.innerHTML="<span class=\"dl-status\">"+status+"</span> <span class=\"dl-moist\">水分 <span class=\"dl-val\">"+m.toFixed(1)+"</span>%</span><span class=\"dl-sub\">"+sub+"</span>";
+}
 function startDry(){
  if(full.done.dry&&redoState&&redoState.stage==="dry"&&!fullQcDone){ undoStage("dry"); return; }
  if(!full.done.gran||full.done.dry||dryRun.active)return;
  takeRedoSnapshot("dry");
  dryRun.active=true; dryRun.elapsed=0; dryRun.startMoisture=full.pass.moisture;
  $("dryStartBtn").disabled=true; $("dryStopBtn").disabled=false;
-   var dl=$("dryLive"); if(dl)dl.innerHTML="🌬 乾燥中… 水分 "+full.pass.moisture.toFixed(1)+"% ／ 経過 0 分（目標帯 1.0〜2.5%）／ LOD低下速度は給気温度と風量で決まります";
+   dryLiveRender();
  window._dryTimer=setInterval(function(){
    dryRun.elapsed+=2;
    var dT=gv("dryT"); var airF=clamp((full.flags.air||80)/80,0.6,1.3);
    var drop=(dT-25)*dryRun.elapsed*0.0028*airF;
    full.pass.moisture=clamp(dryRun.startMoisture-drop,0.3,11);
-   var dl2=$("dryLive"); if(dl2)dl2.innerHTML=(full.pass.moisture>2.5?"🌬 乾燥中…":full.pass.moisture>=1.0?"✨ 目標帯に入っています…":"⚠ 乾きすぎの領域です…")+" 水分 "+full.pass.moisture.toFixed(1)+"% ／ 経過 "+dryRun.elapsed+" 分（目標帯 1.0〜2.5%）／ LOD低下速度 約 "+(Math.max(0,(dT-25))*0.0028*airF).toFixed(3)+" %/分（温度 "+Math.round(dT)+"℃×風量）";
+   dryLiveRender();
    updatePassport();
    if(dryRun.elapsed>=70) stopDry(true);
  },350);
@@ -1847,7 +1873,7 @@ function stopDry(auto){
  if(p.moisture<0.85){ p.friab=clamp(p.friab+45,0,95); p.d50=Math.max(70,p.d50-24); p.span=clamp(p.span+0.3,0.8,3.6); p.flow=clamp(p.flow-8,5,95); }
  full.used+=elapsed+6; full.times.dry=elapsed+6; full.done.dry=true; full.step=3; full.onepotPhase="done";
  var sb=$("dryStopBtn"), stb=$("dryStartBtn"); if(sb)sb.disabled=true; if(stb)stb.disabled=true;
- var dl=$("dryLive"); if(dl)dl.innerHTML="⏹ 乾燥終了：水分 "+p.moisture.toFixed(1)+"% ／ 経過 "+elapsed+" 分";
+ dryLiveRender();
  showFc("dry",(auto?"<strong>乾燥が自動停止（"+(elapsed+6)+"分）：</strong>":"<strong>乾燥を止めました（"+(elapsed+6)+"分）：</strong>")+"水分 "+p.moisture.toFixed(1)+"%"+(p.moisture>2.6?"。まだ高い——打錠でスティッキングする帯です。早く止めすぎました。":p.moisture<0.85?"。乾かしすぎ——顆粒がもろくなりました（もろさ "+Math.round(p.friab)+"）。摩損とチッピング、コーティング剥がれの素地になります。":"。打錠に渡せる帯で止められました。終点判断、合格です。"));
  if(p.moisture<0.85){ showVizEvent("granEvent","bad","🍂 乾かしすぎた — 顆粒がもろくなっている","<span class='ev-sub'>止めるのが遅い。もろい顆粒は打錠で欠け、コーティングで剥がれる。終点は『帯に入ったら止める』だ</span>"); }
  unlockNext(["seiri"]); updatePassport(); updateClock(); try{refreshRedoUI();}catch(e){}
@@ -1878,10 +1904,10 @@ function updateGranChips(){
  }
  if(full.onepotPhase==="dry"||full.onepotPhase==="done"){
    var m=full.pass.moisture;
-   if(m>2.5){ chips.innerHTML=chipHtml([["まだ湿ってる","warn"],["湯気が盛ん","warn"]]); box.className="viz-box warn"; note.textContent="乾燥フェーズ：まだ水分が高く、湯気が盛んです。目標帯（1.0〜2.5%）に入るまで回して。"; note.className="viz-note"; }
+   if(m>2.5){ chips.innerHTML=chipHtml([["まだ湿ってる","warn"],["湯気が盛ん","warn"]]); box.className="viz-box warn"; note.textContent="乾燥フェーズ：まだ水分が高く、湯気が盛んです。目標帯に入るまで回して。"; note.className="viz-note"; }
    else if(m>=1.0){ chips.innerHTML=chipHtml([["目標帯","good"],["ちょうどいい湿り","good"]]); box.className="viz-box"; note.textContent="乾燥フェーズ：水分が目標帯に入っています。乾燥中なら、ここで止めるのが終点判断です。"; note.className="viz-note"; }
    else { chips.innerHTML=chipHtml([["乾きすぎ","bad"],["もろくなってる","bad"]]); box.className="viz-box danger"; note.textContent="⚠ 過乾燥です。顆粒がもろくなり微粉も増えて、打錠のチッピング・スティッキングとコーティングの剥がれの素地になります。乾かしすぎは取り返しがつきません。"; note.className="viz-note bad"; }
-   $("granDetails").innerHTML="現在の水分: "+m.toFixed(1)+"%（目標帯 1.0〜2.5%、0.85%未満で過乾燥）／ 給気温度（乾燥）: "+($("fi_dryT")?gv("dryT"):"—")+"℃ ／ 風量は造粒から引き継ぎ: "+(full.flags.air?Math.round(full.flags.air):"—");
+   $("granDetails").innerHTML="造粒を終えた時点の水分: "+(full.flags.granEndMoisture!=null?full.flags.granEndMoisture:m).toFixed(1)+"%（乾燥の出発点。いまの水分は乾燥パネルに出ます）／ 給気温度（乾燥）: "+($("fi_dryT")?gv("dryT"):"—")+"℃ ／ 風量は造粒から引き継ぎ: "+(full.flags.air?Math.round(full.flags.air):"—");
    return;
  }
  var s=granState();
@@ -3363,7 +3389,7 @@ function tutRestore(){
  var vt=$("onepotVizTitle"); if(vt)vt.textContent="👀 流動層の断面 — "+(full.onepotPhase==="premix"?"予備混合フェーズ":full.onepotPhase==="gran"?"造粒フェーズ":"乾燥フェーズ");
  if(full.done.gran){ var dai=$("dryAirInherited"); if(dai)dai.textContent=Math.round(full.flags.air||0); }
  Object.keys(s.sliders).forEach(function(id){ var el=$(id); if(el){ el.value=s.sliders[id]; var fv=$("fv_"+id.slice(3)); if(fv)fv.textContent=s.sliders[id]; } });
- if(full.done.dry){ var dl=$("dryLive"); if(dl)dl.innerHTML="⏹ 乾燥終了：水分 "+full.pass.moisture.toFixed(1)+"% ／ 経過 "+Math.max(0,(full.times.dry||6)-6)+" 分"; }
+ if(full.done.dry){ dryLiveRender(); }
  var fq=$("finalQcBtn"); if(fq)fq.disabled=!(full.done.coat&&!fullQcDone);
  tutRenderMission();
  try{ updateGranChips(); updateMixChips(); updateTabChips(); updateCoatChips(); updateCoatZoom(); }catch(e){}
@@ -4491,6 +4517,9 @@ body.cx-lock{overflow:hidden}
  #fullPanel.cx-on .cx-infotext .check-result.cx-clamp{max-height:48px}
  #fullPanel.cx-on .cx-infotext .state-chip{font-size:.72rem;padding:2px 8px}
  #fullPanel.cx-on .dry-live{padding:4px 7px;font-size:.8rem;line-height:1.35}
+ #fullPanel.cx-on .dry-panel{padding:6px 8px;margin-top:5px}
+ #fullPanel.cx-on .dry-panel .dry-live{padding:0;margin:0 0 5px;font-size:.85rem}
+ #fullPanel.cx-on .dry-live .dl-val{font-size:1.5rem}
  #fullPanel.cx-on .ctl-col .cx-ctlhead{margin:0 0 5px;font-size:.74rem}
  #fullPanel.cx-on .stage-card .ctl-col .ctl{padding:5px 8px 5px;margin-bottom:4px}
  #fullPanel.cx-on .stage-card .ctl-col input[type="range"]{display:block}
@@ -4539,6 +4568,10 @@ body.cx-lock{overflow:hidden}
  #fullPanel.cx-on .cx-infotext .top-problem{font-size:.9rem;padding:5px 9px}
  #fullPanel.cx-on .cx-infotext .check-result.cx-clamp{max-height:40px}
  #fullPanel.cx-on .dry-live{font-size:.78rem;padding:2px 7px}
+ #fullPanel.cx-on .dry-panel{padding:5px 7px;margin-top:4px}
+ #fullPanel.cx-on .dry-panel .dry-live{padding:0;margin:0 0 4px}
+ #fullPanel.cx-on .dry-live .dl-val{font-size:1.4rem}
+ #fullPanel.cx-on .dry-live .dl-sub{font-size:.72rem;margin-top:1px}
  #fullPanel.cx-on .stage-card .ctl-col{padding:6px 6px 8px}
  #fullPanel.cx-on .ctl-col .cx-ctlhead{margin-bottom:3px;font-size:.68rem}
  #fullPanel.cx-on .stage-card .ctl-col .ctl{padding:3px 6px 4px;margin-bottom:3px}
@@ -4750,7 +4783,10 @@ body.cx-lock{overflow:hidden}
     c=$('fs_onepot'); if(c){ t=infoText(c);
       mv($('granChips'),t); mv($('granNote'),t); mv($('granBalanceBox'),t); mv($('carry_gran'),t);
       var dai=$('dryAirInherited'); if(dai)mv(dai.closest('p'),t);
-      mv($('dryLive'),t); mv($('fc_premix'),t); mv($('fc_gran'),t); mv($('fc_dry'),t);
+      /* 2026-12-08: dryLive is NOT moved to the info band — it stays in
+         fs_dry inside #dryPanel, directly above the dry stop button
+         (proximity beats fixed placement for the endpoint decision). */
+      mv($('fc_premix'),t); mv($('fc_gran'),t); mv($('fc_dry'),t);
     }
     c=$('fs_seiri'); if(c){ t=infoText(c); mv($('fc_seiri'),t); }
     c=$('fs_mix'); if(c){ t=infoText(c);
