@@ -2944,6 +2944,7 @@ function unlockTrouble(id){
  if(!def)return;
  zkUnlocked[id]=true; zkLastUnlockedName=def.name; zkSave(); zkSyncCount(); syncNewBadges();
  try{nyabitSay("あわわ、「"+def.name+"」が出たよ…図鑑に記録しておいた。","warn","panicked");}catch(e){}
+ try{ if(Math.random()<0.25){ var empLine=NYABIT_EMPATHY_LINES[Math.floor(Math.random()*NYABIT_EMPATHY_LINES.length)]; setTimeout(function(){ try{ if(!nyabitEnabled)return; if(typeof tutActive!=="undefined"&&tutActive)return; var bb=$("nyabitBubble"); if(bb&&!bb.hidden)return; nyabitSay(empLine,"","panicked",9000); }catch(e){} },9500); } }catch(e){}
  try{ achTroubleCheck(true); }catch(e){}
  zkToastBatch.push(def.name);
  if(zkToastTimer)clearTimeout(zkToastTimer);
@@ -3785,13 +3786,175 @@ function nyabitClearWarn(){
    Triggers are unchanged from v62: stage completions (30% roll, now
    scheduled 16s out so the 15s silence gate can pass after a
    registration line) and the 45s ambient timer during play. */
+/* ===== v64: guide-role speech (2026-12-08, v2 design) =====
+   Premonition read-alouds and corrective hints are retired: the
+   problem line, the passport and the glowing sliders carry that
+   information. Nyabit now (a) explains each stage once, the first
+   time it becomes the current stage, (b) praises clean stage
+   results, (c) rotates useful system tips in the stage-completion
+   slot, and (d) notes passport warnings that appear away from the
+   current stage. Budget: at most ONE budgeted speech per stage
+   tenure (keyed by full.step); priority is explanation > passport
+   note > tip > praise > zukan fact. Trouble registrations and QC
+   verdicts are unbudgeted and keep their own paths. */
+var NYABIT_V2_EXPLAIN_KEY="tabletGameNyabitExplained.v1";
+var NYABIT_V2_EXPLAIN={
+ premix:"予備混合！乾いた粉を風で混ぜて、薬を全体に散らすよ",
+ gran:"造粒！霧を吹きかけて、粉を粒に育てるよ",
+ dry:"乾燥！熱い風で、粒の水分をとばすよ",
+ seiri:"整粒！ミルに通して、粒の大きさをそろえるよ",
+ gomatsu:"後末混合！仕上げの粉を足して、混ぜるよ",
+ lub:"滑沢剤！型にくっつかなくする粉を、サッと混ぜるよ",
+ tab:"打錠！型に詰めてギュッと押すと、錠剤の形になるよ",
+ coat:"コーティング！薄い膜で包んで、錠剤を守るよ",
+ qc:"最終QC！できあがりを全部チェックするよ"
+};
+var NYABIT_V2_PRAISE={
+ premix:"やったね、ムラなく混ざった！",
+ gran:"やったね、粒が育った！",
+ dry:"水分バッチリ！いい止め時だったね",
+ seiri:"やったね、大きさがそろった！",
+ gomatsu:"いい混ざり具合だね！",
+ lub:"ツヤが出たね。ちょうどいい混ぜ具合！",
+ tab:"ポンッと出た！きれいな錠剤だね",
+ coat:"ツヤツヤに仕上がったね！"
+};
+var NYABIT_V2_PRAISE_POOL=["いい感じ！","その調子！","バッチリだね！"];
+var NYABIT_V2_TIPS=[
+ "点線のついた言葉は、押すと意味が見れるよ",
+ "プロローグは、メニューからいつでも見直せるよ",
+ "🎯ミッションメモには、数値の目安が書いてあるよ。迷ったら開いてみて",
+ "直前の工程だけ、やり直せるよ。でも時間は戻らないから気をつけて",
+ "トラブル図鑑はメニューから見れるよ。原因も書いてあるんだ",
+ "粉のパスポートに、今の状態が残っていくよ。あとで困ったら見返してみて"
+];
+var NYABIT_V2_DONE_STAGE={1:"premix",2:"gran",3:"dry",4:"seiri",5:"gomatsu",6:"lub",7:"tab",8:"coat"};
+var NYABIT_V2_PP_LOCAL={premix:["premix"],gran:["premix","d50","span","moisture","yield","lumps","assay","flow","friab"],dry:["moisture","friab"],seiri:["d50","span","flow"],gomatsu:["gomatsu","d50","span","moisture"],lub:["flow","gomatsu"],tab:["flow","moisture","friab","hard","rough"],coat:["hard","friab","rough","coat"],qc:[]};
+var nyabitV2SlotStep=-99, nyabitV2Pending=false, nyabitV2CompleteQueued=false, nyabitV2StepAt=Date.now(), nyabitV2TipIdx=0, nyabitV2TipDue=0, nyabitA4Pending=false, nyabitPpBaseline=null;
+function nyabitV2ExplainedSet(){
+ try{ return JSON.parse(localStorage.getItem(NYABIT_V2_EXPLAIN_KEY)||"{}"); }catch(e){ return {}; }
+}
+function nyabitV2MarkExplained(key){
+ try{ var s=nyabitV2ExplainedSet(); s[key]=1; localStorage.setItem(NYABIT_V2_EXPLAIN_KEY,JSON.stringify(s)); }catch(e){}
+}
+function nyabitV2StageKey(){
+ if(typeof full==="undefined"||!full)return null;
+ if(typeof fullQcDone!=="undefined"&&fullQcDone)return null;
+ var s=full.step;
+ if(s<=0)return full.onepotPhase==="gran"?"gran":(full.onepotPhase==="dry"?"dry":"premix");
+ if(s===1)return full.onepotPhase==="dry"?"dry":"gran";
+ if(s===2)return "dry";
+ if(s===3)return "seiri";
+ if(s===4)return "gomatsu";
+ if(s===5)return "lub";
+ if(s===6)return "tab";
+ if(s===7)return "coat";
+ if(s===8)return "qc";
+ return null;
+}
+function nyabitV2Schedule(candidate){
+ if(nyabitV2Pending)return;
+ nyabitV2Pending=true;
+ if(candidate.slotStep!==undefined&&candidate.slotStep!==null)nyabitV2SlotStep=candidate.slotStep;
+ var tries=0;
+ function finish(){
+  nyabitV2Pending=false;
+  if(nyabitV2CompleteQueued){ nyabitV2CompleteQueued=false; try{ nyabitV2Consider("complete"); }catch(e){} }
+ }
+ function attempt(){
+  tries++;
+  var bubble=$("nyabitBubble");
+  var busy=!nyabitEnabled||(typeof tutActive!=="undefined"&&tutActive)||(bubble&&!bubble.hidden);
+  if(!busy&&candidate.validate){ try{ if(!candidate.validate())busy=true; }catch(e){} }
+  if(busy){
+   if(tries<3){ setTimeout(attempt,4000); return; }
+   finish(); return;
+  }
+  if(candidate.onSpoken)candidate.onSpoken();
+  nyabitSay(candidate.text,"",candidate.face,candidate.hold);
+  finish();
+ }
+ setTimeout(attempt,1400);
+}
+function nyabitV2Consider(reason){
+ if(!nyabitEnabled)return;
+ if(typeof tutActive!=="undefined"&&tutActive)return;
+ if(typeof full==="undefined"||!full||!full.pass)return;
+ if(typeof fullQcDone!=="undefined"&&fullQcDone)return;
+ if(nyabitV2Pending){ if(reason==="complete")nyabitV2CompleteQueued=true; return; }
+ if(document.body.classList.contains("zk-open"))return;
+ var stage=nyabitV2StageKey(); if(!stage)return;
+ /* 1) first-time explanation for the current stage (own channel:
+    does not consume the completion slot, but never fires for a
+    stage the player has already completed). */
+ var explained=nyabitV2ExplainedSet();
+ var stageDone=(stage==="qc")?false:!!(full.done&&full.done[stage]);
+ if(NYABIT_V2_EXPLAIN[stage]&&!explained[stage]&&!stageDone){
+  nyabitV2Schedule({text:NYABIT_V2_EXPLAIN[stage],face:"normal",hold:7000,onSpoken:function(){ nyabitV2MarkExplained(stage); }});
+  return;
+ }
+ if(nyabitV2SlotStep===full.step)return;
+ /* 2) passport warning appeared away from the current stage */
+ if(nyabitA4Pending){
+  nyabitA4Pending=false;
+  nyabitV2Schedule({text:"パスポートに新しい印がついたよ",face:"normal",hold:7000,slotStep:full.step});
+  return;
+ }
+ if(reason!=="complete")return;
+ var doneStage=NYABIT_V2_DONE_STAGE[full.step];
+ /* 3) useful tips, rotated, at most one per two completions */
+ if(nyabitV2TipDue>0){ nyabitV2TipDue--; }
+ else {
+  var tip=NYABIT_V2_TIPS[nyabitV2TipIdx%NYABIT_V2_TIPS.length];
+  nyabitV2Schedule({text:tip,face:"idea",hold:15000,slotStep:full.step,onSpoken:function(){ nyabitV2TipIdx++; nyabitV2TipDue=1; }});
+  return;
+ }
+ /* 4) praise for a clean stage result (50%, re-validated at speak time) */
+ if(doneStage&&NYABIT_V2_PRAISE[doneStage]&&Math.random()<0.5){
+  var line=(Math.random()<0.3)?NYABIT_V2_PRAISE_POOL[Math.floor(Math.random()*NYABIT_V2_PRAISE_POOL.length)]:NYABIT_V2_PRAISE[doneStage];
+  nyabitV2Schedule({text:line,face:"success",hold:7000,slotStep:full.step,validate:function(){ return nyabitCurCls==="ok"; }});
+  return;
+ }
+ /* 5) zukan fact, rare (old rhythm gates, max 2 per run) */
+ if(nyabitAmbientGuards(false)){
+  var pool=nyabitAmbientPool(false);
+  if(pool.length){
+   var ln=pool[Math.floor(Math.random()*pool.length)];
+   nyabitV2Schedule({text:ln.text,face:ln.face,hold:NYABIT_AMBIENT_HOLD_MS,slotStep:full.step,onSpoken:function(){ nyabitAmbientCount++; nyabitAmbientLastAt=Date.now(); }});
+  }
+ }
+}
+/* A-4: watch the passport for warnings that newly appear on a
+   property born in a stage other than the one on screen. */
+function nyabitPpWarnKeys(){
+ try{ return ppStatus().filter(function(r){ return (r[2]==="warn"||r[2]==="bad")&&r[1]!=="—"; }).map(function(r){ return r[3]; }); }catch(e){ return []; }
+}
+var nyabitOrigUpdatePassport=updatePassport;
+updatePassport=function(){
+ var before=nyabitPpBaseline;
+ nyabitOrigUpdatePassport.apply(null,arguments);
+ var nowKeys=nyabitPpWarnKeys();
+ if(before===null){ nyabitPpBaseline=nowKeys; return; }
+ var fresh=nowKeys.filter(function(k){ return before.indexOf(k)<0; });
+ nyabitPpBaseline=nowKeys;
+ if(!fresh.length)return;
+ if(Date.now()-nyabitV2StepAt<3000)return;
+ var cur=nyabitV2StageKey();
+ var local=NYABIT_V2_PP_LOCAL[cur]||[];
+ for(var i=0;i<fresh.length;i++){
+  if(local.indexOf(fresh[i])<0){ nyabitA4Pending=true; break; }
+ }
+ if(nyabitA4Pending){ try{ nyabitV2Consider("passport"); }catch(e){} }
+};
+setInterval(function(){ try{ nyabitV2Consider("poll"); }catch(e){} },2000);
+
 var nyabitAmbientCount=0;
 var NYABIT_AMBIENT_MAX=2;
 var nyabitAmbientLastAt=0;
 var nyabitLastSayAt=0;
 var nyabitHintQcFailed=false;
 var NYABIT_AMBIENT_HOLD_MS=9000, NYABIT_AMBIENT_SILENCE_MS=15000, NYABIT_AMBIENT_GAP_MS=90000;
-function nyabitAmbientReset(){ nyabitAmbientCount=0; zkLastUnlockedName=""; nyabitAmbientLastAt=Date.now(); }
+function nyabitAmbientReset(){ nyabitAmbientCount=0; zkLastUnlockedName=""; nyabitAmbientLastAt=Date.now(); nyabitV2SlotStep=-99; nyabitPpBaseline=null; nyabitA4Pending=false; }
 function nyabitZukanFactLine(){
  var n=zkCount(), total=TROUBLES.length, rest=total-n;
  if(rest<=0)return null;
@@ -3808,16 +3971,7 @@ var NYABIT_SYSTEM_HINTS=[
 ];
 function nyabitAmbientPool(worried){
  var pool=[];
- if(worried){
-  pool.push({text:"あわわ…ぼくもドキドキしてきた。一緒にゆっくり確認しよう💦",face:"panicked",tag:"empathy"});
-  pool.push({text:"大丈夫、予兆のうちに気づけてるよ。ぼくもそばで見てるからね。",face:"panicked",tag:"empathy"});
-  if(nyabitCurKey.indexOf("もう確定")>=0)pool.push({text:"この予兆は上流で決まったやつだね。原因チェーンで『生まれた工程』を見ておくと、次のロットの直しどころになるよ。",face:"idea",tag:"hint"});
-  else pool.push({text:"同じ予兆が続くときは、光っているスライダーが手がかりだよ。相方のパラメーターも一緒に見てみて。",face:"idea",tag:"hint"});
- } else {
-  var f=nyabitZukanFactLine(); if(f)pool.push(f);
-  for(var i=0;i<NYABIT_SYSTEM_HINTS.length;i++)pool.push(NYABIT_SYSTEM_HINTS[i]);
-  if(nyabitHintQcFailed)pool.push({text:"前回は最終QCで落ちたロットだったね。規格外だった項目の原因チェーンを、図鑑と見比べてみよう。",face:"idea",tag:"qcfail"});
- }
+ if(!worried){ var f=nyabitZukanFactLine(); if(f)pool.push(f); }
  return pool;
 }
 function nyabitAmbientGuards(worried){
@@ -3839,30 +3993,14 @@ function nyabitAmbientGuards(worried){
  }
  return true;
 }
-function nyabitAmbientSpeak(){
- var worried=nyabitWarnActive&&(nyabitCurCls==="warn"||nyabitCurCls==="bad");
- if(!nyabitAmbientGuards(worried))return;
- var pool=nyabitAmbientPool(worried); if(!pool.length)return;
- var ln=pool[Math.floor(Math.random()*pool.length)];
- nyabitAmbientCount++; nyabitAmbientLastAt=Date.now();
- if(ln.tag==="qcfail")nyabitHintQcFailed=false;
- nyabitSay(ln.text,"",ln.face,NYABIT_AMBIENT_HOLD_MS);
-}
-function maybeNyabitAmbientRemark(){
- if(nyabitAmbientCount>=NYABIT_AMBIENT_MAX)return;
- if(!nyabitEnabled)return;
- if(typeof tutActive!=="undefined"&&tutActive)return;
- if(Math.random()>=0.3)return;
- setTimeout(function(){ nyabitAmbientSpeak(); },16000);
-}
+function nyabitAmbientSpeak(){ /* v64: retired — budgeted speech goes through nyabitV2Consider. */ }
+function maybeNyabitAmbientRemark(){ try{ nyabitV2Consider("complete"); }catch(e){} }
 /* Ambient mid-play trigger: a slow timer that may offer the same
    remark while the player is in the middle of a stage. All suppression
    and rhythm rules are shared with the stage-completion path. */
 function nyabitAmbientTick(){
- if(nyabitAmbientCount>=NYABIT_AMBIENT_MAX)return;
  if(!full||!full.pass||fullQcDone)return;
- if(Math.random()>=0.5)return;
- nyabitAmbientSpeak();
+ try{ nyabitV2Consider("tick"); }catch(e){}
 }
 setInterval(function(){ try{nyabitAmbientTick();}catch(e){} },45000);
 /* Warning lines, matched to the KIND of premonition in the problem text.
@@ -3955,64 +4093,26 @@ function nyabitPunchStress(){
  }catch(e){ return 0; }
 }
 function nyabitReact(prob,cls){
- if(!nyabitEnabled)return;
+ /* v64: Nyabit no longer reads premonitions aloud (v2 design). This
+    only tracks the problem state (current class/key, stage tenure,
+    punch-stress flag) and offers stage transitions to the v2 speech
+    scheduler. The problem line, passport and slider glows render
+    independently of this function. */
  nyabitCurCls=cls||"ok"; nyabitCurKey=nyabitProbKey(prob);
- /* During the tutorial, event warnings stay silent (tutAllowWarn is
-    always false since v58 removed the lubricant premonition steps). */
  if(typeof tutActive!=="undefined"&&tutActive&&!tutAllowWarn)return;
- if(!full||!full.pass||fullQcDone)return;
+ if(!full||!full.pass)return;
  var step=full.step;
  if(step!==nyabitLastStep){
-  /* Stage changes themselves are SILENT now — no stage line. Only a
-     problem that is already on the line at stage entry may speak, and
-     only after the v43 revalidation delay. */
-  nyabitLastStep=step; nyabitLastWarnKey=""; nyabitPunchWarned=false;
-  if(nyabitWarnActive&&cls!=="warn"&&cls!=="bad")nyabitClearWarn();
-  if(cls==="warn"||cls==="bad"){
-   var pending=prob, seq=nyabitSeq, pKey=nyabitProbKey(pending), pCls=cls;
-   if(nyabitWarnTimer)clearTimeout(nyabitWarnTimer);
-   nyabitWarnTimer=setTimeout(function(){
-    nyabitWarnTimer=null;
-    if(nyabitSeq!==seq||fullQcDone)return;
-    /* Re-validate before speaking — if the player already moved the
-       sliders back into the normal range during the wait, this warning
-       is stale and must not appear at all. */
-    if(nyabitCurCls!=="warn"&&nyabitCurCls!=="bad")return;
-    if(nyabitCurKey!==pKey)return;
-    if(step===6&&nyabitPunchStress()>26){ nyabitPunchWarned=true; nyabitLastWarnKey=pKey; var pl=nyabitWarnLine("杵への過負荷",pCls); nyabitSay(pl.text,"bad",pl.face); nyabitWarnActive=true; nyabitWarnKind="punch"; return; }
-    nyabitLastWarnKey=pKey;
-    var ln=nyabitWarnLine(pending,pCls);
-    nyabitSay(ln.text,pCls==="bad"?"bad":"warn",ln.face);
-    nyabitWarnActive=true; nyabitWarnKind="prob";
-   },3000);
-  }
+  nyabitLastStep=step; nyabitLastWarnKey=""; nyabitPunchWarned=false; nyabitV2StepAt=Date.now();
+  if(typeof fullQcDone==="undefined"||!fullQcDone){ try{ nyabitV2Consider("step"); }catch(e){} }
   return;
  }
  if(step===6){
   var ps=nyabitPunchStress();
-  if(ps>26&&!nyabitPunchWarned){ nyabitPunchWarned=true; nyabitLastWarnKey=nyabitProbKey(prob); var pl2=nyabitWarnLine("杵への過負荷",cls); nyabitSay(pl2.text,"bad",pl2.face); nyabitWarnActive=true; nyabitWarnKind="punch"; return; }
-  if(ps<=26&&nyabitPunchWarned){
-   nyabitPunchWarned=false;
-   if(nyabitWarnKind==="punch"){
-    nyabitWarnActive=false; nyabitWarnKind=""; nyabitLastWarnKey="";
-    if(cls!=="warn"&&cls!=="bad"){ nyabitClearWarn(); return; }
-   }
-  }
+  if(ps>26)nyabitPunchWarned=true; else nyabitPunchWarned=false;
  }
- /* The sliders are back in the normal range — clear the warning (face,
-    border and line) and retract to the quiet icon, instead of leaving
-    the last warning on screen. Warnings that are still real (warn/bad,
-    including upstream-fixed ones) are untouched: they only clear when
-    the problem line itself reports ok. */
- if(cls!=="warn"&&cls!=="bad"){
-  if(nyabitWarnActive)nyabitClearWarn();
-  else nyabitLastWarnKey="";
-  return;
- }
- if(prob){
-  var key=nyabitProbKey(prob);
-  if(key!==nyabitLastWarnKey){ nyabitLastWarnKey=key; var ln2=nyabitWarnLine(prob,cls); nyabitSay(ln2.text,cls==="bad"?"bad":"warn",ln2.face); nyabitWarnActive=true; nyabitWarnKind="prob"; }
- }
+ if(cls!=="warn"&&cls!=="bad")nyabitLastWarnKey="";
+ else if(prob)nyabitLastWarnKey=nyabitProbKey(prob);
 }
 (function initNyabit(){
  var dismiss=$("nyabitDismissBtn"), icon=$("nyabitIconBtn");
