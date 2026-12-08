@@ -4439,6 +4439,112 @@ body.cx-lock{overflow:hidden}
 #fullPanel.cx-on .stage-card .ctl-col .phase-away.has-redo>.redo-note{margin-top:0;flex:1}
 #fullPanel.cx-on .stage-card .ctl-col h4{margin-top:6px!important}
 #fullPanel.cx-on .stage-card .ctl-col .phase-now{padding:8px 9px}
+/* ===== 2026-12-08 low-height fit: on short viewports (e.g. CF-SV
+   1920x1200 at 150% scaling -> ~1280x700-800) the console chrome and
+   both columns compress so nothing scrolls inside a column, and the
+   Nyabit dock moves to the bottom-centre of the stage so it cannot
+   cover the read column or the parameter deck. At 1000px+ viewport
+   height none of this applies and the layout is unchanged. ===== */
+@media (max-height:999px){
+ #fullPanel.cx-on{padding:6px 10px 8px;gap:4px}
+ #fullPanel.cx-on>details.fold>summary{padding:2px 10px;font-size:.74rem}
+ #fullPanel.cx-on #stickySummary{font-size:.82rem;line-height:1.3;padding-top:3px;padding-bottom:3px}
+ #fullPanel.cx-on #factoryMap{gap:4px}
+ #fullPanel.cx-on #factoryMap .fm-group{padding:1px 3px 2px;gap:1px}
+ #fullPanel.cx-on #factoryMap .fm-group-label{font-size:.52rem}
+ #fullPanel.cx-on #factoryMap .fm-step{padding:3px 2px;font-size:.7rem}
+ #fullPanel.cx-on .cx-passrow{min-height:27px;padding:1px 10px}
+ #fullPanel.cx-on .cx-passrow .cx-passlabel{font-size:.74rem}
+ #fullPanel.cx-on .cx-passrow .passport-summary{font-size:.76rem}
+ #fullPanel.cx-on .stage-card.cx-view{padding:7px 10px;gap:6px}
+ #fullPanel.cx-on .stage-card>h3{font-size:.92rem}
+ #fullPanel.cx-on .cx-info{padding:6px 8px;gap:6px}
+ #fullPanel.cx-on .pip3d{max-width:256px;margin-left:auto;margin-right:auto}
+ #fullPanel.cx-on .pip3d .pip-cap{font-size:.68rem;line-height:1.35;margin-bottom:3px}
+ #fullPanel.cx-on .pip3d .press-cap{font-size:.74rem;line-height:1.3}
+ #fullPanel.cx-on .pip3d .press-controls{gap:3px;margin-top:4px}
+ #fullPanel.cx-on .pip3d .press-controls .press-ctl-btn{font-size:.66rem;padding:2px 6px}
+ #fullPanel.cx-on .pip3d .press-controls .press-phase-chip{font-size:.6rem;padding:0 5px}
+ #fullPanel.cx-on .pip3d .press-controls .press-speed-label{font-size:.62rem}
+ #fullPanel.cx-on .pip3d .press-controls .press-speed-btn{font-size:.62rem;padding:1px 5px}
+ #fullPanel.cx-on .cx-infotext .carry-strip .carry-chip{font-size:.7rem;padding:1px 6px}
+ #fullPanel.cx-on .cx-infotext{gap:4px;font-size:.82rem;line-height:1.36}
+ #fullPanel.cx-on .cx-infotext p{margin:0}
+ #fullPanel.cx-on .cx-infotext .balance-box{padding:6px 8px}
+ #fullPanel.cx-on .cx-infotext .bal-title{font-size:.8rem}
+ #fullPanel.cx-on .cx-infotext .bal-track{height:12px;margin-top:4px}
+ #fullPanel.cx-on .cx-infotext .bal-labels{font-size:.68rem}
+ #fullPanel.cx-on .cx-infotext .bal-text{font-size:.78rem;line-height:1.32}
+ #fullPanel.cx-on .cx-infotext .carry-strip{font-size:.76rem;line-height:1.35;padding:4px 7px}
+ #fullPanel.cx-on .cx-infotext .top-problem{font-size:.95rem;padding:6px 10px}
+ #fullPanel.cx-on .cx-infotext .check-result.cx-clamp{max-height:48px}
+ #fullPanel.cx-on .cx-infotext .state-chip{font-size:.72rem;padding:2px 8px}
+ #fullPanel.cx-on .dry-live{padding:4px 7px;font-size:.8rem;line-height:1.35}
+ #fullPanel.cx-on .ctl-col .cx-ctlhead{margin:0 0 5px;font-size:.74rem}
+ #fullPanel.cx-on .stage-card .ctl-col .ctl{padding:5px 8px 5px;margin-bottom:4px}
+ #fullPanel.cx-on .stage-card .ctl-col input[type="range"]{display:block}
+ #fullPanel.cx-on .stage-card .ctl-col h4{margin-top:2px!important;margin-bottom:2px;font-size:.8rem;line-height:1.3}
+ #fullPanel.cx-on .stage-card .ctl-col .phase-now{padding:6px 7px}
+ #fullPanel.cx-on .stage-card .ctl-col .phase-away.has-redo>.redo-note{font-size:.68rem;line-height:1.25;padding:3px 7px}
+ #fullPanel.cx-on .stage-card .ctl-col .phase-away.has-redo>.redo-btn{padding:5px 9px}
+ #fullPanel.cx-on .ctl-col .cx-next{margin-top:6px!important}
+ .stage-card.console-card .ctl-col input[type="range"]{height:18px}
+ .stage-card.console-card .ctl-col .ctl-name{font-size:.82rem}
+ .stage-card.console-card .ctl-col .ctl-top{row-gap:0}
+ .stage-card.console-card .ctl-col .partner-tag{font-size:.68rem;padding:0 6px;line-height:1.15}
+ .stage-card.console-card .ctl-col .ctl-spray .param-meaning{font-size:.74rem;line-height:1.35}
+ .stage-card.console-card .ctl-col .run-btn{padding:7px;font-size:.95rem}
+ .stage-card.console-card .ctl-col .step-head{font-size:.8rem;padding:4px 7px}
+ .stage-card.console-card .ctl-col #tabCleanBtn{padding:7px;font-size:.86rem}
+ .stage-card.console-card .ctl-col .btn-ipc{padding:6px;font-size:.82rem}
+ body.cx-lock .nyabit-root{left:calc(50% + 55px);transform:translateX(-50%);bottom:6px}
+}
+@media (max-height:760px){
+ #fullPanel.cx-on{padding:5px 10px 6px;gap:2px}
+ #fullPanel.cx-on #factoryMap .fm-step{padding:1px 2px;font-size:.64rem}
+ #fullPanel.cx-on .cx-infotext .bal-text{font-size:.74rem;line-height:1.25}
+ #fullPanel.cx-on .cx-infotext .carry-strip .carry-chip{font-size:.66rem;padding:0 5px}
+ #fullPanel.cx-on .pip3d .press-controls{gap:2px}
+ #fullPanel.cx-on .pip3d .press-load{font-size:.68rem}
+ #fullPanel.cx-on .cx-passrow{min-height:25px}
+ #fullPanel.cx-on .stage-card.cx-view{padding:6px 10px;gap:5px}
+ #fullPanel.cx-on .stage-card>h3{font-size:.88rem}
+ #fullPanel.cx-on .cx-info{padding:5px 8px;gap:5px}
+ #fullPanel.cx-on .pip3d{max-width:232px}
+ #fullPanel.cx-on .pip3d .press-cap{font-size:.7rem;line-height:1.28}
+ #fullPanel.cx-on .pip3d .press-controls .press-ctl-btn{font-size:.6rem;padding:1px 5px}
+ #fullPanel.cx-on .pip3d .press-controls .press-phase-chip{font-size:.56rem}
+ #fullPanel.cx-on .pip3d .press-controls .press-speed-btn{font-size:.58rem}
+ #fullPanel.cx-on .cx-infotext{gap:2px;font-size:.78rem;line-height:1.3}
+ #fullPanel.cx-on .cx-infotext .cx-infolabel{display:none}
+ #fullPanel.cx-on .cx-infotext .balance-box{padding:4px 8px}
+ #fullPanel.cx-on .cx-infotext .bal-title{font-size:.76rem}
+ #fullPanel.cx-on .cx-infotext .bal-track{height:10px}
+ #fullPanel.cx-on .cx-schematic canvas{width:78%!important}
+ #fullPanel.cx-on .cx-infotext .carry-strip{line-height:1.25}
+ #fullPanel.cx-on .cx-infotext .top-problem{padding:4px 8px}
+ #fullPanel.cx-on .cx-infotext .bal-text{font-size:.76rem;line-height:1.28}
+ #fullPanel.cx-on .cx-infotext .carry-strip{font-size:.73rem;padding:3px 7px}
+ #fullPanel.cx-on .cx-infotext .top-problem{font-size:.9rem;padding:5px 9px}
+ #fullPanel.cx-on .cx-infotext .check-result.cx-clamp{max-height:40px}
+ #fullPanel.cx-on .dry-live{font-size:.78rem;padding:2px 7px}
+ #fullPanel.cx-on .stage-card .ctl-col{padding:6px 6px 8px}
+ #fullPanel.cx-on .ctl-col .cx-ctlhead{margin-bottom:3px;font-size:.68rem}
+ #fullPanel.cx-on .stage-card .ctl-col .ctl{padding:3px 6px 4px;margin-bottom:3px}
+ #fullPanel.cx-on .stage-card .ctl-col h4{font-size:.78rem;line-height:1.25}
+ #fullPanel.cx-on .stage-card .ctl-col .phase-now{padding:3px 5px}
+ #fullPanel.cx-on .stage-card .ctl-col .phase-away.has-redo>.redo-note{display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:.68rem}
+ #fullPanel.cx-on .stage-card .ctl-col .phase-away.has-redo>.redo-btn{padding:4px 8px}
+ #fullPanel.cx-on .ctl-col .cx-next{margin-top:4px!important}
+ .stage-card.console-card .ctl-col input[type="range"]{height:15px}
+ .stage-card.console-card .ctl-col .ctl-name{font-size:.79rem}
+ .stage-card.console-card .ctl-col .partner-tag{font-size:.66rem;padding:0 6px}
+ .stage-card.console-card .ctl-col .ctl-spray .param-meaning{font-size:.72rem;line-height:1.28}
+ .stage-card.console-card .ctl-col .run-btn{padding:5px;font-size:.9rem}
+ .stage-card.console-card .ctl-col .step-head{font-size:.74rem;padding:3px 6px}
+ .stage-card.console-card .ctl-col #tabCleanBtn{padding:5px}
+ body.cx-lock .nyabit-bubble{max-width:min(220px,calc(100vw - 76px))}
+}
 
 </style>
 <script>
