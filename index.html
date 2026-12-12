@@ -255,7 +255,7 @@ body.is-sliding *,body.is-sliding *::before,body.is-sliding *::after{animation-p
 .top-problem.bad{border-color:var(--red);background:var(--red-soft);color:var(--red)}
 .top-problem.warn{border-color:var(--amber);background:var(--amber-soft)}
 .top-problem.ok{border-color:var(--green);background:var(--green-soft)}
-.partner-tag{font-size:.72rem;font-weight:900;background:var(--amber);color:#1a1200;border-radius:999px;padding:2px 9px;animation:partnerBlink 1s ease-in-out infinite;white-space:nowrap}
+.partner-tag{font-size:.72rem;font-weight:900;background:var(--amber);color:#1a1200;border-radius:999px;padding:2px 9px;white-space:nowrap}.partner-tag.partner-sub{background:transparent;color:var(--amber);box-shadow:inset 0 0 0 1.5px var(--amber);font-weight:700}.ctl.partner-alert.partner-alert-sub{background:transparent;box-shadow:inset 0 0 0 1px var(--amber)}
 @keyframes partnerBlink{0%,100%{opacity:1}50%{opacity:.3}}
 .ctl.partner-alert{background:var(--amber-soft);border-radius:8px;box-shadow:inset 0 0 0 2px var(--amber)}
 @media(prefers-reduced-motion:reduce){.partner-tag{animation:none}}
@@ -270,7 +270,7 @@ body.is-sliding *,body.is-sliding *::before,body.is-sliding *::after{animation-p
 .chain-step.end{border-color:var(--amber);background:var(--amber-soft)}
 .cause-chain.focus-chain{background:var(--red-soft);border:2px solid var(--red);border-radius:10px;padding:9px 10px}
 .cause-chain.focus-chain .chain-label{font-size:.95rem;padding:7px 13px}
-.chain-pointer{font-size:.72rem;font-weight:900;background:var(--red);color:#fff;border-radius:999px;padding:2px 9px;white-space:nowrap;animation:partnerBlink 1s ease-in-out infinite}
+.chain-pointer{font-size:.72rem;font-weight:900;background:var(--red);color:#fff;border-radius:999px;padding:2px 9px;white-space:nowrap}
 .ctl.chain-alert{background:var(--red-soft);border-radius:8px;box-shadow:inset 0 0 0 2px var(--red)}
 .ctl.chain-alert-warn{background:transparent;border-radius:8px;box-shadow:inset 0 0 0 1.5px var(--amber)}
 .chain-pointer.warn{background:var(--panel-2);color:var(--ink-soft);border:1.5px solid var(--amber);animation:none;font-weight:700}
@@ -1887,7 +1887,7 @@ function chipHtml(list){ return list.map(function(c){ return '<span class="state
 function mistMetrics(flow,atom){ var idx=flow/(atom*150); return {idx:idx, r:clamp(0.8+idx*3.0,1.2,9.5), cone:clamp(6+atom*78,12,38), density:clamp(0.4+atom*2.2,0.6,1.3)}; }
 function granState(){ var spray=gv("spray"),atom=gv("atom"),inlet=gv("inlet"),air=gv("air"); var gb=granBalance(spray,atom,inlet,air); var airLow=air<58, airDead=air<=45, airHigh=air>105; return {spray:spray,atom:atom,inlet:inlet,air:air,airLow:airLow,airDead:airDead,airHigh:airHigh,droplet:gb.droplet,overwet:gb.overwet,dryingCap:gb.dryingCap,wetBalance:gb.wetBalance,breakRisk:gb.breakRisk,sprayDry:gb.sprayDry,wet:clamp((gb.droplet-0.5)/1.5,0,1),mist:mistMetrics(spray,atom),lift:clamp((air-30)/100,0,1)}; }
 function coatState(){ var cs=gv("cSpray"),ct=gv("cTemp"),ca=gv("cAtom"),cpan=gv("cPan"); var regime=cpan<6.5?"sliding":cpan>13.5?"cataracting":"cascading"; var wetB=fcWetBalance(cs,ct,cpan); return {cs:cs,ct:ct,ca:ca,pan:cpan,regime:regime,wetBalance:wetB,dustRisk:ct>=69,drop:cs/(ca*150),mist:mistMetrics(cs,ca),stickRisk:wetB>6||cs>=32,gloss:(ct<69&&wetB<=6&&cs>=10&&cs<=26)?clamp(cs/24,0,1):clamp(cs/44,0,0.45)}; }
-function setPartner(id,on,label){ var inp=$("fi_"+id); if(!inp||!inp.closest)return; var ctl=inp.closest(".ctl"); if(!ctl)return; ctl.classList.toggle("partner-alert",!!on); var top=ctl.querySelector(".ctl-top"); var tag=ctl.querySelector(".partner-tag"); if(on&&!tag&&top){ tag=document.createElement("span"); tag.className="partner-tag"; top.appendChild(tag); } if(tag){ if(on)tag.textContent=label||"← 相方も見て"; else tag.remove(); } }
+function setPartner(id,on,label){ var inp=$("fi_"+id); if(!inp||!inp.closest)return; var ctl=inp.closest(".ctl"); if(!ctl)return; var isMain=!!(label&&label.indexOf("まずここ")>=0); ctl.classList.toggle("partner-alert",!!on); ctl.classList.toggle("partner-alert-sub",!!on&&!isMain); var top=ctl.querySelector(".ctl-top"); var tag=ctl.querySelector(".partner-tag"); if(on&&!tag&&top){ tag=document.createElement("span"); tag.className="partner-tag"; top.appendChild(tag); } if(tag){ if(on){ tag.textContent=label||"← 相方も見て"; tag.classList.toggle("partner-sub",!isMain); } else tag.remove(); } }
 function setBal(markerId,boxId,textId,frac,off,text){ var m=$(markerId); if(m)m.style.left=clamp(frac*100,2,98)+"%"; var b=$(boxId); if(b)b.className="balance-box"+(off?" off":""); var t=$(textId); if(t)t.textContent=text; }
 function updateGranChips(){
  if(!$("fi_spray"))return; var box=$("vizGranBox"), chips=$("granChips"), note=$("granNote");
@@ -2302,16 +2302,16 @@ function updateTabChips(){
  if(!$("fi_mainF"))return; var td=tabDefects(), chips=$("tabChips"), note=$("tabNote"), box=$("vizTabBox");
  var rpmT=gv("rpmF"), preT=$("fi_preF")?gv("preF"):1, mainT=gv("mainF"); var nd=pressDerived({rpm:rpmT,pre:preT,main:mainT,depth:gv("depthF")});
  setBal("tabBalMarker","tabBalanceBox","tabBalText",0.5+(preT-nd.needPre)/8, nd.cap, "回転数 "+Math.round(rpmT)+"rpm・本圧 "+mainT+"kN が求める予圧 約"+nd.needPre.toFixed(1)+"kN ／ いまの予圧 "+preT.toFixed(1)+"kN ― "+(nd.cap?"空気が残る側です。回転数上げたなら、予圧はどうなってる？":"釣り合っています。低速でも充填深さのミスは質量で、本圧不足は硬度で、そのまま落ちます。"));
- if(!box)return; var prio={weight:0,overload:1,stick:2,cap:3,lam:4,chip:5,wvar:6,overpress:7,binding:8};
+ /* vizTabBox/tabChips/tabNote went away with the sampling-inspection zoom removal: do NOT early-return on the missing zoom box — the problem line, hint, cause tags and slider glow below must keep updating. Zoom-only writes are null-guarded instead. */ var prio={weight:0,overload:1,stick:2,cap:3,lam:4,chip:5,wvar:6,overpress:7,binding:8};
  var sorted=td.slice().sort(function(a,b){return (prio[a.key]==null?9:prio[a.key])-(prio[b.key]==null?9:prio[b.key]);});
  var topBad2=sorted.filter(function(d){return d.level==="bad"})[0], topWarn2=sorted.filter(function(d){return d.level==="warn"})[0];
  /* v28: the problem line is classified — fixable here (slider will glow) vs already fixed upstream (no slider glows, cause stage named instead). */
  var tp=$("tabTopProblem"); if(tp){ if(topBad2){ tp.className="top-problem bad"; tp.textContent=topBad2.fixed?("もう確定（上流由来）："+topBad2.label+" ← 原因は "+(topBad2.originStage||"上流")+"で確定"):("ここで直せる："+topBad2.label+" ← "+(topBad2.cause||"")); } else if(topWarn2){ tp.className="top-problem warn"; tp.textContent=topWarn2.fixed?("もう確定（上流由来・予兆）："+topWarn2.label+" ← 原因は "+(topWarn2.originStage||"上流")):("いまの問題（予兆）："+topWarn2.label); } else { tp.className="top-problem ok"; tp.textContent="いまの問題：なし — バランス良好"; } }
  var hintEl2=$("tabHint"); if(hintEl2){ var topD=topBad2||topWarn2; if(topD){ var hsteps=topD.chain||[]; if(topD.fixed){ hintEl2.textContent="→ 振り返り："+(hsteps.length?hsteps[hsteps.length-1]:(topD.cause||""))+"（打錠のスライダーでは消えません — 次に作るとき "+(topD.originStage||"上流")+" を直す）"; } else { hintEl2.textContent="→ 直し方："+(hsteps.length?hsteps[hsteps.length-1]:(topD.cause||"")); } hintEl2.style.display=""; } else { hintEl2.textContent=""; hintEl2.style.display="none"; } }
  var bad=td.filter(function(d){return d.level==="bad"}), warn=td.filter(function(d){return d.level==="warn"});
- if(bad.length){ chips.innerHTML=chipHtml(bad.concat(warn).map(function(d){return [d.label+(d.fixed?"［"+(d.originStage||"上流")+"で確定］":""),d.level]})); box.className="viz-box danger focus"; note.textContent=topBad2&&topBad2.fixed?"⚠ 不良の顔が出ています。これは上流で確定した問題です——何がいけなかったかは、このカードの「この工程をくわしく見る」（③原因チェーン）で振り返ってください。ここでスライダーをいじっても消えません。":"⚠ 不良の顔が出ています。直し方は ① の問題行 → 光っているスライダーの順で。"; note.className="viz-note bad"; }
- else if(warn.length){ chips.innerHTML=chipHtml(warn.map(function(d){return [d.label+(d.fixed?"［"+(d.originStage||"上流")+"で確定］":""),"warn"]})); box.className="viz-box warn"; note.textContent="予兆の顔が出始めています。① の問題行を確認して。"; note.className="viz-note"; }
- else { chips.innerHTML=chipHtml([["きれいな錠剤","good"]]); box.className="viz-box"; note.textContent="杵はきれいで、錠剤の表面もツヤがあります。"; note.className="viz-note"; }
+ if(bad.length){ if(chips)chips.innerHTML=chipHtml(bad.concat(warn).map(function(d){return [d.label+(d.fixed?"［"+(d.originStage||"上流")+"で確定］":""),d.level]})); if(box)box.className="viz-box danger focus"; if(note){note.textContent=topBad2&&topBad2.fixed?"⚠ 不良の顔が出ています。これは上流で確定した問題です——何がいけなかったかは、このカードの「この工程をくわしく見る」（③原因チェーン）で振り返ってください。ここでスライダーをいじっても消えません。":"⚠ 不良の顔が出ています。直し方は ① の問題行 → 光っているスライダーの順で。"; note.className="viz-note bad";} }
+ else if(warn.length){ if(chips)chips.innerHTML=chipHtml(warn.map(function(d){return [d.label+(d.fixed?"［"+(d.originStage||"上流")+"で確定］":""),"warn"]})); if(box)box.className="viz-box warn"; if(note){note.textContent="予兆の顔が出始めています。① の問題行を確認して。"; note.className="viz-note";} }
+ else { if(chips)chips.innerHTML=chipHtml([["きれいな錠剤","good"]]); if(box)box.className="viz-box"; if(note){note.textContent="杵はきれいで、錠剤の表面もツヤがあります。"; note.className="viz-note";} }
  var czT=$("tabCause"); if(czT){ if(td.length){ czT.innerHTML=renderChainsCollapsed(sorted,"tab"); bindChainChips(czT,"tab"); } else { czT.innerHTML='<span class="cause-tag ok">異常なし — 表面・刻印・質量とも揃っている</span>'; } }
  /* v28 gating: a slider tag is issued ONLY for a fixable top problem. When the dominant problem is fixed upstream, nothing glows — fiddling here cannot help, and the UI now says so instead of implying otherwise. */
  var badTopD=sorted.filter(function(d){return d.level==="bad"})[0], warnTopD=sorted.filter(function(d){return d.level==="warn"})[0];
@@ -2321,7 +2321,7 @@ function updateTabChips(){
     preF itself is the glowing one, the chain tag already points at it). */
  var tbCard=$("fs_tab"); setPartner("preF",nd.cap&&!(tbCard&&tbCard.querySelector(".ctl.chain-alert,.ctl.chain-alert-warn")),"← 相方：予圧で空気を抜く");
  var p=full.pass, main=gv("mainF"), rpm=gv("rpmF"), pStressD=((($("fi_depthF")?gv("depthF"):6.5)*50.27*p.density)/200)*main;
- $("tabDetails").innerHTML="質量 約"+Math.round((($("fi_depthF")?gv("depthF"):6.5)*50.27*p.density))+"mg（規格190–210mg／中心200mg、深さ×断面積×嵩密度 "+p.density.toFixed(2)+"）／ 水分 "+p.moisture.toFixed(1)+"%（2.9%超でスティッキング）／ 本圧 "+main+"kN × 回転数 "+rpm+"rpm（52rpm＆19kN以上でキャッピング、24kN＆45rpm以上でラミネーション）／ もろさ "+Math.round(p.friab)+"（55以上でチッピング）／ 予測RSD "+(0.7+Math.max(0,88-p.flow)*0.055+Math.max(0,rpm-40)*0.09+Math.max(0,bindingRisk()-40)*0.03).toFixed(1)+"%（3.0%超で重量バラつき）／ バインディングリスク "+bindingRisk()+"/100（36以上で前兆＝渋さ・きしみ、62以上で限界（自動で清掃ストップ+30分、重いと研磨+60分）。滑沢剤不足・水分・高圧・長時間運転で蓄積）／ 微粉スコア "+granFinesScore()+"（55以上で水分が適正でもスティッキング——造粒の細かさ由来で、滑沢剤の緩和は最大10点まで）／ D50 "+Math.round(p.d50)+"µm（300以上は粗すぎてキャッピングが予圧では消えず、260以上で予兆）／ 溶出への過圧ペナルティ "+overPressDissPenFor(main,tabHardEstimate()).toFixed(1)+"pt・溶出予測 "+Math.round(dissPreview())+"%（本圧が中心 "+lot.pressOpt.toFixed(1)+"kN＋1.5を超えると効き始め、硬度が上がるほど溶出は落ちる）／ 粒子径→硬度係数 ×"+granuleHardFactor().toFixed(2)+"（D50 "+Math.round(p.d50)+"µm／基準250µm。造粒末が主体の配合では、細かいほど接触点・結合面積が増えて固まりやすく、粗いほど空隙が残って同じ圧でも硬度が伸びない）／ 杵への負荷指標 "+pStressD.toFixed(1)+"（質量×本圧の過負荷指標：26超で折損リスクが付き始め、36超では確実に折れる。浅い過負荷では折れない）";
+ var _tdEl=$("tabDetails"); if(_tdEl)_tdEl.innerHTML="質量 約"+Math.round((($("fi_depthF")?gv("depthF"):6.5)*50.27*p.density))+"mg（規格190–210mg／中心200mg、深さ×断面積×嵩密度 "+p.density.toFixed(2)+"）／ 水分 "+p.moisture.toFixed(1)+"%（2.9%超でスティッキング）／ 本圧 "+main+"kN × 回転数 "+rpm+"rpm（52rpm＆19kN以上でキャッピング、24kN＆45rpm以上でラミネーション）／ もろさ "+Math.round(p.friab)+"（55以上でチッピング）／ 予測RSD "+(0.7+Math.max(0,88-p.flow)*0.055+Math.max(0,rpm-40)*0.09+Math.max(0,bindingRisk()-40)*0.03).toFixed(1)+"%（3.0%超で重量バラつき）／ バインディングリスク "+bindingRisk()+"/100（36以上で前兆＝渋さ・きしみ、62以上で限界（自動で清掃ストップ+30分、重いと研磨+60分）。滑沢剤不足・水分・高圧・長時間運転で蓄積）／ 微粉スコア "+granFinesScore()+"（55以上で水分が適正でもスティッキング——造粒の細かさ由来で、滑沢剤の緩和は最大10点まで）／ D50 "+Math.round(p.d50)+"µm（300以上は粗すぎてキャッピングが予圧では消えず、260以上で予兆）／ 溶出への過圧ペナルティ "+overPressDissPenFor(main,tabHardEstimate()).toFixed(1)+"pt・溶出予測 "+Math.round(dissPreview())+"%（本圧が中心 "+lot.pressOpt.toFixed(1)+"kN＋1.5を超えると効き始め、硬度が上がるほど溶出は落ちる）／ 粒子径→硬度係数 ×"+granuleHardFactor().toFixed(2)+"（D50 "+Math.round(p.d50)+"µm／基準250µm。造粒末が主体の配合では、細かいほど接触点・結合面積が増えて固まりやすく、粗いほど空隙が残って同じ圧でも硬度が伸びない）／ 杵への負荷指標 "+pStressD.toFixed(1)+"（質量×本圧の過負荷指標：26超で折損リスクが付き始め、36超では確実に折れる。浅い過負荷では折れない）";
 }
 function drawTabZoom(ctx,W,H){
  if(!$("fi_mainF"))return; var td=tabDefects(); var top=td.filter(function(d){return d.level==="bad"})[0]||td[0]||null; var key=top?top.key:null;
@@ -2350,10 +2350,10 @@ function drawTabZoom(ctx,W,H){
 }
 function updateCoatZoom(){
  if(!$("fi_cSpray"))return; var cd=coatDefects(), chips=$("czChips"), note=$("czNote"), box=$("vizCoatZoomBox");
- if(!box)return; var bad=cd.filter(function(d){return d.level==="bad"}), warn=cd.filter(function(d){return d.level==="warn"});
- if(bad.length){ chips.innerHTML=chipHtml(bad.concat(warn).map(function(d){return [d.label,d.level]})); box.className="viz-box danger focus"; note.textContent="⚠ ズームに不良が出ています："+bad[0].label+"。原因はこのカードの「この工程をくわしく見る」（③原因チェーン）へ。"; note.className="viz-note bad"; }
- else if(warn.length){ chips.innerHTML=chipHtml(warn.map(function(d){return [d.label,"warn"]})); box.className="viz-box warn"; note.textContent="不良の予兆："+warn[0].label+"。"; note.className="viz-note"; }
- else { chips.innerHTML=chipHtml([["ツヤのあるきれいな錠剤","good"]]); box.className="viz-box"; note.textContent="刻印も読めて、表面はツヤツヤ、色も均一です。"; note.className="viz-note"; }
+ /* vizCoatZoomBox went away with the sampling-inspection zoom removal (same as tab): do NOT early-return — the slider glow below must keep updating. Zoom-only writes are null-guarded instead. */ var bad=cd.filter(function(d){return d.level==="bad"}), warn=cd.filter(function(d){return d.level==="warn"});
+ if(bad.length){ if(chips)chips.innerHTML=chipHtml(bad.concat(warn).map(function(d){return [d.label,d.level]})); if(box)box.className="viz-box danger focus"; if(note){note.textContent="⚠ ズームに不良が出ています："+bad[0].label+"。原因はこのカードの「この工程をくわしく見る」（③原因チェーン）へ。"; note.className="viz-note bad";} }
+ else if(warn.length){ if(chips)chips.innerHTML=chipHtml(warn.map(function(d){return [d.label,"warn"]})); if(box)box.className="viz-box warn"; if(note){note.textContent="不良の予兆："+warn[0].label+"。"; note.className="viz-note";} }
+ else { if(chips)chips.innerHTML=chipHtml([["ツヤのあるきれいな錠剤","good"]]); if(box)box.className="viz-box"; if(note){note.textContent="刻印も読めて、表面はツヤツヤ、色も均一です。"; note.className="viz-note";} }
  var czC=$("czCause"); if(czC){ if(cd.length){ czC.innerHTML=renderChainsCollapsed(cd,"coat"); bindChainChips(czC,"coat"); } else { czC.innerHTML='<span class="cause-tag ok">異常なし — 刻印も読めて、色も均一</span>'; } }
  var badTopC=cd.filter(function(d){return d.level==="bad"})[0], warnTopC=cd.filter(function(d){return d.level==="warn"})[0];
  if(badTopC)highlightSliders(badTopC.targets,"bad","coat"); else if(warnTopC)highlightSliders(warnTopC.targets,"warn","coat"); else highlightSliders(null,null,"coat");
@@ -4446,6 +4446,19 @@ body.cx-lock{overflow:hidden}
 #fullPanel.cx-on .cx-info .cx-zoomslot .viz-box{max-height:308px}
 #fullPanel.cx-on .pip3d{width:auto}
 #fullPanel.cx-on .cx-infotext{flex:1;min-height:0;min-width:0;overflow-y:auto;padding-right:2px;scrollbar-width:thin}
+/* 2026-12-12 Phase 1: no silent truncation in the info band. Balance text
+   used to be line-clamped to 2 lines with no way to read the rest; the
+   band itself scrolled but with an invisible thin scrollbar, so a cut
+   bottom looked like missing content. Unclamp, show the scrollbar, and
+   float a "▼ 続き" pill while more is below (.cx-more, toggled by JS). */
+#fullPanel.cx-on .cx-info{position:relative}
+#fullPanel.cx-on .cx-infotext{padding-bottom:16px}
+#fullPanel.cx-on .cx-infotext .bal-text{-webkit-line-clamp:none;display:block;overflow:visible}
+#fullPanel.cx-on .cx-infotext::-webkit-scrollbar{width:8px}
+#fullPanel.cx-on .cx-infotext::-webkit-scrollbar-thumb{background:var(--line);border-radius:4px}
+.cx-more{display:none}
+#fullPanel.cx-on .cx-more{position:absolute;left:50%;transform:translateX(-50%);bottom:4px;z-index:5;background:var(--teal);color:#fff;font-size:.68rem;font-weight:900;line-height:1.6;padding:0 10px;border-radius:999px;pointer-events:none;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+#fullPanel.cx-on .cx-more.on{display:block}
 @media (max-height:950px){
  #fullPanel.cx-on .cx-info .cx-zoomslot .viz-box{max-height:236px}
 }
@@ -4775,6 +4788,10 @@ body.cx-lock{overflow:hidden}
       info.appendChild(sch); info.appendChild(zoom); info.appendChild(txt);
       card.appendChild(info);
     }
+    if(!childByClass(info,'cx-more')){
+      var more=document.createElement('div'); more.className='cx-more'; more.textContent='\u25BC \u7D9A\u304D';
+      info.appendChild(more);
+    }
     return info;
   }
   function infoText(card){ return ensureInfo(card).querySelector('.cx-infotext'); }
@@ -4885,6 +4902,30 @@ body.cx-lock{overflow:hidden}
   }
 
   document.addEventListener('click',function(ev){ var f=ev.target&&ev.target.closest?ev.target.closest('.cx-infotext .check-result.cx-clamp,.cx-infotext .check-result.cx-open'):null; if(f)f.classList.toggle('cx-open'); });
+
+  /* 2026-12-12 Phase 1+2: continuation pill for the info band, and
+     phase-irrelevant info items leave the mix card's band (the lubricant
+     sheen preview during the gomatsu phase was future-phase noise). */
+  function morePass(){
+    var infos=document.querySelectorAll('.cx-info');
+    for(var i=0;i<infos.length;i++){
+      var it=infos[i].querySelector('.cx-infotext'), more=infos[i].querySelector('.cx-more');
+      if(!it||!more)continue;
+      var on=it.scrollHeight>it.clientHeight+4&&it.scrollTop+it.clientHeight<it.scrollHeight-4;
+      if(more.classList.contains('on')!==on)more.classList.toggle('on',on);
+    }
+  }
+  document.addEventListener('scroll',function(ev){
+    if(ev.target&&ev.target.classList&&ev.target.classList.contains('cx-infotext'))morePass();
+  },true);
+  function phaseInfoPass(){
+    if(!$('fs_mix'))return;
+    var lub=false; try{ lub=(mixPhase()==='lub'); }catch(e){}
+    var show=function(id,on){ var e=$(id); if(!e)return; var d=on?'':'none'; if(e.style.display!==d)e.style.display=d; };
+    show('carry_gomatsu',!lub);
+    show('lubSheen',lub);
+    show('carry_lub',lub);
+  }
   /* ---- view switching: the viewed card follows the game's .now marker;
      the process band can jump to any reached stage (manual override until
      the game itself advances). ---- */
@@ -4922,18 +4963,26 @@ body.cx-lock{overflow:hidden}
   /* ---- exactly one glowing "next thing to press" ---- */
   function nextPass(){
     var nc=nowCard(), target=null;
+    /* 2026-12-12 Phase 1: a glowing button must always be pressable.
+       The stage click handler refuses buttons inside a .locked section,
+       so the glow must refuse them too (it used to check only disabled,
+       which left a locked start button glowing "次はこれ"). */
+    var pressable=function(el){ return !!(el&&!el.disabled&&!(el.closest&&el.closest('.locked'))); };
     if(cxManual&&nc&&cxManual!==nc)target=document.querySelector('#factoryMap .fm-step.now');
     var fq=$('finalQcBtn');
-    if(!target&&fq&&fq.classList.contains('now')&&!fq.disabled)target=fq;
-    if(!target){ var b=document.querySelector('.phase-now [data-stage]'); if(b&&!b.disabled)target=b; }
+    if(!target&&fq&&fq.classList.contains('now')&&pressable(fq))target=fq;
+    if(!target){ var b=document.querySelector('.phase-now [data-stage]'); if(pressable(b))target=b; }
     if(!target){
       var ds=$('fs_dry');
-      if(ds&&ds.classList.contains('phase-now')){
+      if(ds&&ds.classList.contains('phase-now')&&!ds.classList.contains('locked')){
         var stop=$('dryStopBtn'), start=$('dryStartBtn');
-        if(stop&&!stop.disabled)target=stop; else if(start&&!start.disabled)target=start;
+        if(pressable(stop))target=stop; else if(pressable(start))target=start;
       }
     }
-    if(!target&&nc){ var c=$(nc); if(c){ var rb=c.querySelector('.ctl-col [data-stage]'); if(rb&&!rb.disabled)target=rb; } }
+    if(!target&&nc){ var c=$(nc); if(c){ var rb=c.querySelector('.ctl-col [data-stage]'); if(pressable(rb))target=rb; } }
+    /* Nothing pressable in the deck: glow the factory-map "now" step
+       (it is jumpable) so exactly one guidance element still moves. */
+    if(!target){ var panel=$('fullPanel'); if(panel&&panel.classList.contains('cx-on'))target=document.querySelector('#factoryMap .fm-step.now'); }
     var olds=document.querySelectorAll('.cx-next');
     for(var i=0;i<olds.length;i++){ if(olds[i]!==target)olds[i].classList.remove('cx-next'); }
     if(target&&!target.classList.contains('cx-next'))target.classList.add('cx-next');
@@ -4982,9 +5031,11 @@ body.cx-lock{overflow:hidden}
     setupZoomResident('fs_tab','vizTabBox');
     setupZoomResident('fs_coat','vizCoatZoomBox');
     foldPhases();
+    phaseInfoPass();
     viewPass();
     navPass();
     nextPass();
+    morePass();
     ensureEnterBtn();
     cxSync();
   }
