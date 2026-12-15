@@ -3499,26 +3499,26 @@ var PRO_STATIONS=[
   face:"normal",
   line:"薬づくりは、材料を量るところから始まるよ。粉などの材料を決まった量だけ量って、機械に仕込むんだ",
   watch:"天秤の上の粉と、仕込みを待つ造粒機のボウル"},
- {verb:"予備混合", name:"流動層ワンポット（造粒機）", src:"3d/fluidbed.html?embed=1&air=55&spray=0&atom=0.28&temp=50",
+ {verb:"予備混合", name:"流動層ワンポット（造粒機）", src:"3d/fluidbed.html?embed=1&tour=1&air=55&spray=0&atom=0.28&temp=50",
   face:"normal",
   pre:{face:"excited",
    line:"これから造粒（ぞうりゅう）というものをするよ！粉にくっつく液を少しずつかけて粒を育てるんだ。これで錠剤を作りやすくなったり、効き目を調整したりもできるんだ",
    watch:"舞台はこの釜。予備混合から乾燥まで、ここで続けてやる"},
   line:"粒を育てる前に、まずは造粒機の中で予備混合。乾いた粉同士を風で均一に混ぜておくよ。ムラがあると、錠剤ごとに効き目がバラバラになっちゃう",
   watch:"スプレーはまだなし。乾いた粉が風で舞い上がって混ざるところ"},
- {verb:"粒を育てる", name:"流動層ワンポット（造粒機）", src:"3d/fluidbed.html?embed=1&air=55&spray=50&atom=0.28&temp=60",
+ {verb:"粒を育てる", name:"流動層ワンポット（造粒機）", src:"3d/fluidbed.html?embed=1&tour=1&air=55&spray=50&atom=0.28&temp=60",
   face:"excited",
   line:"粉のままじゃ扱いにくいから、粒に育てるよ。くっつける液を霧にして吹きかけ、風で舞わせながら少しずつ大きくする。育て終わったら、同じ釜のまま乾かして仕上げるよ",
   watch:"吹き上がる粉と、吹きかけられる細かい霧"},
- {verb:"乾かす", name:"流動層ワンポット（造粒機）", src:"3d/fluidbed.html?embed=1&air=55&spray=50&atom=0.28&temp=60", drykick:true,
+ {verb:"乾かす", name:"流動層ワンポット（造粒機）", src:"3d/fluidbed.html?embed=1&tour=1&air=55&spray=50&atom=0.28&temp=60", drykick:true,
   face:"normal",
   line:"育てた粒は、吹きかけた液でまだ湿っている。釜はそのまま、スプレーを止めて風で乾かすよ。湿ったままだと、次に進めないんだ",
   watch:"濃い色の粒が、少しずつ淡い色に戻っていくところ"},
- {verb:"大きさをそろえる", name:"整粒（コーミル）", src:"3d/milling.html?embed=1&scenario=standard&ap=1.20&rpm=1800",
+ {verb:"大きさをそろえる", name:"整粒（コーミル）", src:"3d/milling.html?embed=1&tour=1&scenario=standard&ap=1.20&rpm=1800",
   face:"thinking",
   line:"大きさがバラバラだと、このあと困る。ミルに通して、粒の大きさをそろえ直すよ",
   watch:"大きい粒が砕かれて、網目を通り抜けるところ"},
- {verb:"仕上げに混ぜる", name:"後末・滑沢剤混合", src:"3d/mixing.html?embed=1&time=20&lub=2&rpm=20", preset:"lubok",
+ {verb:"仕上げに混ぜる", name:"後末・滑沢剤混合", src:"3d/mixing.html?embed=1&tour=1&time=20&lub=2&rpm=20", preset:"lubok",
   face:"warning",
   line:"仕上げに、飲んだあと崩れる材料と、型にくっつかない材料を足す。ここは混ぜすぎ注意だよ",
   watch:"粉にツヤが出てくるところ（滑沢剤の膜）"},
@@ -3526,7 +3526,7 @@ var PRO_STATIONS=[
   face:"excited",
   line:"いよいよ形にする。粉を型に詰めてギュッと押すと、錠剤が生まれるよ",
   watch:"粉が詰まって、押されて、錠剤がポンッと出るところ"},
- {verb:"膜で包む", name:"フィルムコーティング", src:"3d/coating.html?embed=1&spray=20&pan=10&atom=0.25&temp=60",
+ {verb:"膜で包む", name:"フィルムコーティング", src:"3d/coating.html?embed=1&tour=1&spray=20&pan=10&atom=0.25&temp=60",
   face:"idea",
   line:"最後は薄い膜で包む。錠剤を守るためと、飲みやすくするためだよ。吹きかけながら熱風で乾かして、少しずつ重ねていくんだ",
   watch:"白い錠剤が転がりながら、少しずつ色づくところ"}
@@ -4711,16 +4711,22 @@ body.cx-lock{overflow:hidden}
     framesByKind[spec.kind]=f;
   }
 
-  /* Seiri has no 3D: give it the same split frame, 2D animation as the main. */
+  /* Seiri: same split frame as the other stages, with the co-mill 3D
+     (the prologue station) as the main view. Still no parameters:
+     the mill is a pass-through, the 3D just shows what passing means. */
   function splitSeiri(){
     var card=$('fs_seiri'); if(!card||card.querySelector('.stage-split'))return;
-    var anim=$('seiriAnim'); if(!anim)return;
+    var anim=$('seiriAnim'); if(anim)anim.remove();
     var split=document.createElement('div'); split.className='stage-split';
     var vc=document.createElement('div'); vc.className='viz-col';
     var vs=document.createElement('div'); vs.className='viz-stick';
-    var box=document.createElement('div'); box.className='viz-box'; box.id='vizSeiriBox';
-    box.innerHTML='<div class="viz-head"><span>👀 整粒の様子 — ミルを通すと粒の大きさが揃います（操作なし）</span></div>';
-    box.appendChild(anim); vs.appendChild(box); vc.appendChild(vs);
+    var box=document.createElement('div'); box.className='viz-box has-console3d'; box.id='vizSeiriBox';
+    box.innerHTML='<div class="viz-head"><span>👀 整粒（コーミル）— ミルを通すと粒の大きさが揃います（操作なし）</span></div>';
+    var wrap=document.createElement('div'); wrap.className='console3d';
+    var f=document.createElement('iframe');
+    f.className='console3d-frame'; f.title='整粒（コーミル）3D'; f.setAttribute('loading','lazy');
+    f.src='3d/milling.html?embed=1&scenario=standard&ap=1.20&rpm=1800';
+    wrap.appendChild(f); box.appendChild(wrap); vs.appendChild(box); vc.appendChild(vs);
     var cc=document.createElement('div'); cc.className='ctl-col';
     var btn=card.querySelector('[data-stage="seiri"]'); if(btn)cc.appendChild(btn);
     var fc=$('fc_seiri'); if(fc)cc.appendChild(fc);

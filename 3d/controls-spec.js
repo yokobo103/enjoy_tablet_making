@@ -116,9 +116,21 @@
     var rb = (page === 'fluidbed.html' || page === 'mixing.html' || page === 'milling.html');
     if (rb) { if (root.classList) root.classList.add('readband'); else root.className += ' readband'; }
     var press = (page === 'prototype.html' || page === 'rotary.html');
+    var tour = false;
+    try { tour = new URLSearchParams(location.search).get('tour') === '1'; } catch (e) {}
+    if (tour && root.classList) root.classList.add('tour');
+    /* Prologue (tour=1): Nyabit's line already says what is happening, so
+       the state badge (造粒中/乾燥中 + hint), the particle legend and the
+       camera hint only sit on the machine. Hide them and give the canvas
+       the read band back. The game console (no tour=1) keeps its readouts. */
+    var TOUR_CSS = [
+      'html.embed.tour .state-badge,html.embed.tour .badge,html.embed.tour .legend,html.embed.tour #ctrlSpecHint{display:none!important}',
+      'html.embed.tour.readband #view{bottom:0}',
+      'html.embed.tour.readband #gl{bottom:0}'
+    ].join('\n');
     var st = document.createElement('style');
     st.id = 'embedSpecStyle';
-    st.textContent = EMBED_CSS + (rb ? READBAND_CSS : '') + (press ? PRESS_CSS : '');
+    st.textContent = EMBED_CSS + (rb ? READBAND_CSS : '') + (press ? PRESS_CSS : '') + (tour ? TOUR_CSS : '');
     (document.head || root).appendChild(st);
     if (rb) setTimeout(function () { try { window.dispatchEvent(new Event('resize')); } catch (e) {} }, 60);
   }
