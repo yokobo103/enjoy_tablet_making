@@ -4459,6 +4459,17 @@ body.cx-lock{overflow:hidden}
 .cx-more{display:none}
 #fullPanel.cx-on .cx-more{position:absolute;left:50%;transform:translateX(-50%);bottom:4px;z-index:5;background:var(--teal);color:#fff;font-size:.68rem;font-weight:900;line-height:1.6;padding:0 10px;border-radius:999px;pointer-events:none;box-shadow:0 2px 6px rgba(0,0,0,.25)}
 #fullPanel.cx-on .cx-more.on{display:block}
+/* 2026-12-15 left-column diet: the info label and schematic caption only
+   restate what is on screen; notes and carry strips fold into a details
+   at the end of the band. Problem/balance/latest result stay resident. */
+#fullPanel.cx-on .cx-infolabel{display:none}
+#fullPanel.cx-on .pip-cap{display:none}
+#fullPanel.cx-on .cx-fold{border-top:1px dashed var(--line);padding-top:4px}
+#fullPanel.cx-on .cx-fold>summary{cursor:pointer;font-size:.74rem;font-weight:700;color:var(--ink-soft);list-style:none}
+#fullPanel.cx-on .cx-fold>summary::-webkit-details-marker{display:none}
+#fullPanel.cx-on .cx-fold>summary::before{content:'\25B8 '}
+#fullPanel.cx-on .cx-fold[open]>summary::before{content:'\25BE '}
+#fullPanel.cx-on .cx-fold>*{margin-top:6px}
 @media (max-height:950px){
  #fullPanel.cx-on .cx-info .cx-zoomslot .viz-box{max-height:236px}
 }
@@ -4829,6 +4840,20 @@ body.cx-lock{overflow:hidden}
       mv($('coatBalanceBox'),t); mv($('carry_coat'),t); mv($('fc_coat'),t);
     }
     c=$('fs_qc'); if(c){ t=infoText(c); mv($('statusLine'),t); }
+    /* 2026-12-15 diet: notes (they restate the chips) and carry strips
+       fold away; problem, balance and check results stay resident. */
+    ['fs_onepot','fs_mix','fs_tab','fs_coat'].forEach(function(id){
+      var card=$(id); if(!card)return;
+      var txt=infoText(card);
+      var fold=txt.querySelector('.cx-fold');
+      if(!fold){
+        fold=document.createElement('details'); fold.className='cx-fold';
+        var sum=document.createElement('summary'); sum.textContent='くわしく（説明・引き継ぎ）';
+        fold.appendChild(sum); txt.appendChild(fold);
+      }
+      txt.querySelectorAll(':scope > .viz-note, :scope > .carry-strip').forEach(function(el){ fold.appendChild(el); });
+      if(txt.lastElementChild!==fold)txt.appendChild(fold);
+    });
   }
   function ctlHead(card){
     var cc=card.querySelector('.ctl-col'); if(!cc)return;
@@ -4977,6 +5002,16 @@ body.cx-lock{overflow:hidden}
     if(cxManual&&nc&&cxManual!==nc)target=document.querySelector('#factoryMap .fm-step.now');
     var fq=$('finalQcBtn');
     if(!target&&fq&&fq.classList.contains('now')&&pressable(fq))target=fq;
+    /* 2026-12-15: granulation with spray=0 cannot execute (the handler
+       refuses), so the glowing "next" must be the spray slider, not the
+       execute button. Raising the spray moves the glow to the button. */
+    if(!target){
+      var gs=$('fs_gran');
+      if(gs&&gs.classList.contains('phase-now')&&!gs.classList.contains('locked')){
+        var sp=num('spray');
+        if(sp!==null&&sp<=0)target=gs.querySelector('.ctl-spray');
+      }
+    }
     if(!target){ var b=document.querySelector('.phase-now [data-stage]'); if(pressable(b))target=b; }
     if(!target){
       var ds=$('fs_dry');
@@ -5071,6 +5106,7 @@ body.cx-lock{overflow:hidden}
     var t=e.target; if(!t||t.type!=='range'||!t.closest)return;
     var card=t.closest('.stage-card'); if(!card)return;
     var kind=CARD_KIND[card.id]; if(kind)sendParams(kind);
+    if(t.id==='fi_spray')nextPass();
   });
   /* Process band = navigation: jump to any reached stage. Unreached steps
      (no .done / .now) do nothing — the game's lock rules are untouched. */
